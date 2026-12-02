@@ -52,6 +52,7 @@ import io.github.feeeedebu.cambiopalla.data.StatoSet
 import io.github.feeeedebu.cambiopalla.data.TipoEvento
 import io.github.feeeedebu.cambiopalla.data.esito
 import io.github.feeeedebu.cambiopalla.ui.comuni.NumeroMaglia
+import io.github.feeeedebu.cambiopalla.ui.theme.LocalTabellone
 
 private enum class Dialogo { CAMBIO, TIMEOUT }
 
@@ -144,12 +145,12 @@ internal fun Live(
                             color = when (chi) {
                                 Squadra.NOI -> MaterialTheme.colorScheme.primary
                                 Squadra.LORO -> MaterialTheme.colorScheme.errorContainer
-                                null -> MaterialTheme.colorScheme.secondaryContainer
+                                null -> MaterialTheme.colorScheme.surfaceContainerHigh
                             },
                             contentColor = when (chi) {
                                 Squadra.NOI -> MaterialTheme.colorScheme.onPrimary
                                 Squadra.LORO -> MaterialTheme.colorScheme.onErrorContainer
-                                null -> MaterialTheme.colorScheme.onSecondaryContainer
+                                null -> MaterialTheme.colorScheme.onSurface
                             },
                             modifier = Modifier.weight(1f).height(54.dp),
                         ) {
@@ -195,8 +196,8 @@ internal fun Live(
                     modifier = Modifier.weight(1f).height(52.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     ),
                 ) { Text("Punto loro") }
         }
@@ -242,8 +243,9 @@ private fun Tabellone(
 ) {
     val s = f.stato
     val (vinti, persi) = f.setGiocati.risultato()
-    val chiaro = MaterialTheme.colorScheme.onPrimary
-    Surface(color = MaterialTheme.colorScheme.primary, contentColor = chiaro) {
+    val colori = LocalTabellone.current
+    val chiaro = colori.testo
+    Surface(color = colori.sfondo, contentColor = chiaro, shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)) {
         Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onIndietro) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Esci dallo scouting") }
@@ -271,7 +273,13 @@ private fun Punteggio(nome: String, punti: Int, alServizio: Boolean, modifier: M
     Row(modifier, horizontalArrangement = if (allineamento == Alignment.Start) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
         val etichetta = @Composable { Text(if (alServizio) "● $nome" else nome, style = MaterialTheme.typography.labelLarge) }
         val numero = @Composable {
-            Text(punti.toString(), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
+            Text(
+                punti.toString(),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                color = LocalTabellone.current.numeri,
+                modifier = Modifier.padding(horizontal = 12.dp),
+            )
         }
         if (allineamento == Alignment.Start) { etichetta(); numero() } else { numero(); etichetta() }
     }
@@ -282,8 +290,8 @@ private fun Scelta(testo: String, selezionata: Boolean, modifier: Modifier, onCl
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(8.dp),
-        color = if (selezionata) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (selezionata) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (selezionata) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = if (selezionata) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.height(40.dp),
     ) {
         Box(contentAlignment = Alignment.Center) { Text(testo, style = MaterialTheme.typography.labelLarge, maxLines = 1) }

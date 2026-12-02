@@ -1,5 +1,7 @@
 package io.github.feeeedebu.cambiopalla.ui.home
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -28,6 +31,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import io.github.feeeedebu.cambiopalla.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -53,6 +58,9 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                navigationIcon = {
+                    Image(painterResource(R.drawable.logo), contentDescription = null, modifier = Modifier.padding(start = 12.dp, end = 4.dp).size(36.dp))
+                },
                 title = { Text("Cambio Palla") },
                 actions = { TextButton(onClick = onApriBackup) { Text("Backup") } },
             )
@@ -170,7 +178,12 @@ private fun Scheda(etichetta: String, titolo: String, dettaglio: String, onClick
         }
     }
     if (onClick != null) {
-        Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) { contenuto() }
+        Card(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.primaryContainer),
+        ) { contenuto() }
     } else {
         Card(
             modifier = Modifier.fillMaxWidth(),

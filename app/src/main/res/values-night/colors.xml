@@ -1,0 +1,4 @@
+<resources>
+    <!-- In tema scuro la finestra deve essere scura: lo scouting live non dipinge uno sfondo suo. -->
+    <color name="sfondo_finestra">#14112A</color>
+</resources>
