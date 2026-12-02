@@ -11,13 +11,21 @@ import androidx.room.RoomDatabase
  * gli amici aggiornano l'app sopra quella installata e non devono perdere i dati.
  */
 @Database(
-    entities = [Stagione::class, Giocatore::class],
+    entities = [
+        Stagione::class,
+        Giocatore::class,
+        Competizione::class,
+        Fase::class,
+        Avversario::class,
+        Partita::class,
+    ],
     version = 1,
     exportSchema = true,
 )
 abstract class CambioPallaDatabase : RoomDatabase() {
     abstract fun stagioni(): StagioneDao
     abstract fun giocatori(): GiocatoreDao
+    abstract fun calendario(): CalendarioDao
 
     companion object {
         fun crea(context: Context): CambioPallaDatabase =

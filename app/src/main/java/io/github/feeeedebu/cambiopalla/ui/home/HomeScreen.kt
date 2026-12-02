@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.feeeedebu.cambiopalla.data.nomeStagioneSuggerito
 import io.github.feeeedebu.cambiopalla.ui.comuni.DialogoNomeStagione
+import io.github.feeeedebu.cambiopalla.ui.comuni.dataOraBreve
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,6 +42,7 @@ import io.github.feeeedebu.cambiopalla.ui.comuni.database
 fun HomeScreen(
     onApriStagioni: () -> Unit,
     onApriRosa: (stagioneId: Long) -> Unit,
+    onApriCalendario: (stagioneId: Long) -> Unit,
     vm: HomeViewModel = viewModel { HomeViewModel(database()) },
 ) {
     val stato by vm.stato.collectAsStateWithLifecycle()
@@ -50,7 +52,7 @@ fun HomeScreen(
                 CircularProgressIndicator()
             }
             HomeStato.NessunaStagione -> PrimaStagione(padding, onCrea = vm::creaStagione)
-            is HomeStato.ConStagione -> Riepilogo(s, padding, onApriStagioni, onApriRosa)
+            is HomeStato.ConStagione -> Riepilogo(s, padding, onApriStagioni, onApriRosa, onApriCalendario)
         }
     }
 }
@@ -90,6 +92,7 @@ private fun Riepilogo(
     padding: PaddingValues,
     onApriStagioni: () -> Unit,
     onApriRosa: (Long) -> Unit,
+    onApriCalendario: (Long) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -117,11 +120,21 @@ private fun Riepilogo(
             },
             onClick = { onApriRosa(s.stagione.id) },
         )
+        val prossima = s.prossima
         Scheda(
-            etichetta = "Calendario e partite",
-            titolo = "In arrivo",
-            dettaglio = "Competizioni, partite e convocazioni",
-            onClick = null,
+            etichetta = if (prossima != null) "Prossima partita" else "Calendario",
+            titolo = when {
+                prossima != null -> prossima.avversario
+                s.partite == 0 -> "Nessuna partita"
+                else -> "Tutte giocate"
+            },
+            dettaglio = when {
+                prossima != null -> prossima.partita.inizio.dataOraBreve() +
+                    (if (prossima.partita.inCasa) " · in casa" else " · in trasferta")
+                s.partite == 0 -> "Tocca per inserire competizioni e partite"
+                else -> "Tocca per vedere il calendario"
+            },
+            onClick = { onApriCalendario(s.stagione.id) },
         )
         Spacer(Modifier.height(8.dp))
         Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().height(56.dp)) {

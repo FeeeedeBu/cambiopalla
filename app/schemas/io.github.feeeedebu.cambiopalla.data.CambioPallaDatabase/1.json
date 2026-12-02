@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "bc3fe5c1475e874c0a3773bb1d77a0ea",
+    "identityHash": "ad459f10a040b01c800af35d0b5ade36",
     "entities": [
       {
         "tableName": "stagione",
@@ -122,11 +122,333 @@
             ]
           }
         ]
+      },
+      {
+        "tableName": "competizione",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `stagioneId` INTEGER NOT NULL, `nome` TEXT NOT NULL, `tipo` TEXT NOT NULL, `ufficiale` INTEGER NOT NULL, `formato` TEXT NOT NULL, `setFissi` INTEGER NOT NULL, `puntiSet` INTEGER NOT NULL, `puntiTieBreak` INTEGER NOT NULL, FOREIGN KEY(`stagioneId`) REFERENCES `stagione`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stagioneId",
+            "columnName": "stagioneId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ufficiale",
+            "columnName": "ufficiale",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "formato",
+            "columnName": "formato",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "setFissi",
+            "columnName": "setFissi",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "puntiSet",
+            "columnName": "puntiSet",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "puntiTieBreak",
+            "columnName": "puntiTieBreak",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_competizione_stagioneId",
+            "unique": false,
+            "columnNames": [
+              "stagioneId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_competizione_stagioneId` ON `${TABLE_NAME}` (`stagioneId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "stagione",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "stagioneId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "fase",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `competizioneId` INTEGER NOT NULL, `nome` TEXT NOT NULL, `ordine` INTEGER NOT NULL, FOREIGN KEY(`competizioneId`) REFERENCES `competizione`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "competizioneId",
+            "columnName": "competizioneId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ordine",
+            "columnName": "ordine",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_fase_competizioneId",
+            "unique": false,
+            "columnNames": [
+              "competizioneId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_fase_competizioneId` ON `${TABLE_NAME}` (`competizioneId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "competizione",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "competizioneId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "avversario",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `stagioneId` INTEGER NOT NULL, `nome` TEXT NOT NULL, FOREIGN KEY(`stagioneId`) REFERENCES `stagione`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stagioneId",
+            "columnName": "stagioneId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_avversario_stagioneId",
+            "unique": false,
+            "columnNames": [
+              "stagioneId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_avversario_stagioneId` ON `${TABLE_NAME}` (`stagioneId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "stagione",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "stagioneId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "partita",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `faseId` INTEGER NOT NULL, `avversarioId` INTEGER NOT NULL, `inizio` INTEGER NOT NULL, `inCasa` INTEGER NOT NULL, `luogo` TEXT NOT NULL, `giornata` INTEGER, `stato` TEXT NOT NULL, `note` TEXT NOT NULL, FOREIGN KEY(`faseId`) REFERENCES `fase`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`avversarioId`) REFERENCES `avversario`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "faseId",
+            "columnName": "faseId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "avversarioId",
+            "columnName": "avversarioId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inizio",
+            "columnName": "inizio",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inCasa",
+            "columnName": "inCasa",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "luogo",
+            "columnName": "luogo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "giornata",
+            "columnName": "giornata",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "stato",
+            "columnName": "stato",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_partita_faseId",
+            "unique": false,
+            "columnNames": [
+              "faseId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_partita_faseId` ON `${TABLE_NAME}` (`faseId`)"
+          },
+          {
+            "name": "index_partita_avversarioId",
+            "unique": false,
+            "columnNames": [
+              "avversarioId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_partita_avversarioId` ON `${TABLE_NAME}` (`avversarioId`)"
+          },
+          {
+            "name": "index_partita_inizio",
+            "unique": false,
+            "columnNames": [
+              "inizio"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_partita_inizio` ON `${TABLE_NAME}` (`inizio`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "fase",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "faseId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "avversario",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "avversarioId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bc3fe5c1475e874c0a3773bb1d77a0ea')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ad459f10a040b01c800af35d0b5ade36')"
     ]
   }
 }

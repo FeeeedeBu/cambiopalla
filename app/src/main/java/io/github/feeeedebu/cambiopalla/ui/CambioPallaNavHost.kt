@@ -6,6 +6,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import io.github.feeeedebu.cambiopalla.ui.calendario.CalendarioScreen
+import io.github.feeeedebu.cambiopalla.ui.calendario.CompetizioneScreen
+import io.github.feeeedebu.cambiopalla.ui.calendario.CompetizioniScreen
+import io.github.feeeedebu.cambiopalla.ui.calendario.PartitaScreen
 import io.github.feeeedebu.cambiopalla.ui.home.HomeScreen
 import io.github.feeeedebu.cambiopalla.ui.rosa.GiocatoreScreen
 import io.github.feeeedebu.cambiopalla.ui.rosa.RosaScreen
@@ -16,11 +20,21 @@ private object Rotte {
     const val STAGIONI = "stagioni"
     const val ROSA = "rosa/{stagioneId}"
     const val GIOCATORE = "giocatore/{stagioneId}/{giocatoreId}"
+    const val CALENDARIO = "calendario/{stagioneId}"
+    const val COMPETIZIONI = "competizioni/{stagioneId}"
+    const val COMPETIZIONE = "competizione/{stagioneId}/{competizioneId}"
+    const val PARTITA = "partita/{stagioneId}/{partitaId}"
 
     fun rosa(stagioneId: Long) = "rosa/$stagioneId"
 
     /** giocatoreId = 0 per un giocatore nuovo. */
     fun giocatore(stagioneId: Long, giocatoreId: Long) = "giocatore/$stagioneId/$giocatoreId"
+    fun calendario(stagioneId: Long) = "calendario/$stagioneId"
+    fun competizioni(stagioneId: Long) = "competizioni/$stagioneId"
+
+    /** competizioneId / partitaId = 0 per crearne una nuova. */
+    fun competizione(stagioneId: Long, competizioneId: Long) = "competizione/$stagioneId/$competizioneId"
+    fun partita(stagioneId: Long, partitaId: Long) = "partita/$stagioneId/$partitaId"
 }
 
 @Composable
@@ -31,6 +45,7 @@ fun CambioPallaNavHost() {
             HomeScreen(
                 onApriStagioni = { nav.navigate(Rotte.STAGIONI) },
                 onApriRosa = { nav.navigate(Rotte.rosa(it)) },
+                onApriCalendario = { nav.navigate(Rotte.calendario(it)) },
             )
         }
         composable(Rotte.STAGIONI) {
@@ -60,5 +75,39 @@ fun CambioPallaNavHost() {
                 onFatto = { nav.popBackStack() },
             )
         }
+        composable(Rotte.CALENDARIO, arguments = listOf(argId("stagioneId"))) { voce ->
+            val stagioneId = voce.arguments!!.getLong("stagioneId")
+            CalendarioScreen(
+                stagioneId = stagioneId,
+                onIndietro = { nav.popBackStack() },
+                onApriCompetizioni = { nav.navigate(Rotte.competizioni(stagioneId)) },
+                onNuovaCompetizione = { nav.navigate(Rotte.competizione(stagioneId, 0L)) },
+                onApriPartita = { nav.navigate(Rotte.partita(stagioneId, it)) },
+            )
+        }
+        composable(Rotte.COMPETIZIONI, arguments = listOf(argId("stagioneId"))) { voce ->
+            val stagioneId = voce.arguments!!.getLong("stagioneId")
+            CompetizioniScreen(
+                stagioneId = stagioneId,
+                onIndietro = { nav.popBackStack() },
+                onApriCompetizione = { nav.navigate(Rotte.competizione(stagioneId, it)) },
+            )
+        }
+        composable(Rotte.COMPETIZIONE, arguments = listOf(argId("stagioneId"), argId("competizioneId"))) { voce ->
+            CompetizioneScreen(
+                stagioneId = voce.arguments!!.getLong("stagioneId"),
+                competizioneId = voce.arguments!!.getLong("competizioneId"),
+                onFatto = { nav.popBackStack() },
+            )
+        }
+        composable(Rotte.PARTITA, arguments = listOf(argId("stagioneId"), argId("partitaId"))) { voce ->
+            PartitaScreen(
+                stagioneId = voce.arguments!!.getLong("stagioneId"),
+                partitaId = voce.arguments!!.getLong("partitaId"),
+                onFatto = { nav.popBackStack() },
+            )
+        }
     }
 }
+
+private fun argId(nome: String) = navArgument(nome) { type = NavType.LongType }
