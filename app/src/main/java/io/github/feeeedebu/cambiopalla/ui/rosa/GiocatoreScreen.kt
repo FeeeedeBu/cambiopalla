@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -177,7 +179,19 @@ fun GiocatoreScreen(
         }
     }
 
-    if (confermaElimina) {
+    if (confermaElimina && !vm.eliminabile) {
+        AlertDialog(
+            onDismissRequest = { confermaElimina = false },
+            title = { Text("Non si può eliminare") },
+            text = {
+                Text(
+                    "${m.cognome} ha già giocato partite registrate con lo scouting. Per toglierlo dalla rosa " +
+                        "scegli lo stato \"Fuori squadra\": le sue statistiche restano.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { confermaElimina = false }) { Text("Ho capito") } },
+        )
+    } else if (confermaElimina) {
         DialogoConfermaEliminazione(
             titolo = "Eliminare ${m.cognome}?",
             messaggio = "Il giocatore verrà tolto dalla rosa. Se ha solo lasciato la squadra, " +

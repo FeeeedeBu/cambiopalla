@@ -128,6 +128,9 @@ data class VocePartita(
     val tipo: TipoCompetizione,
     /** Quanti giocatori sono già stati convocati (0 = convocazioni da fare). */
     val convocati: Int,
+    /** Set chiusi con lo scouting, vinti e persi. */
+    val setVinti: Int,
+    val setPersi: Int,
 )
 
 data class CompetizioneConFasi(

@@ -1,0 +1,197 @@
+package io.github.feeeedebu.cambiopalla.ui.scouting
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.feeeedebu.cambiopalla.data.CambioPallaDatabase
+import io.github.feeeedebu.cambiopalla.data.Competizione
+import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
+import io.github.feeeedebu.cambiopalla.data.Evento
+import io.github.feeeedebu.cambiopalla.data.Fondamentale
+import io.github.feeeedebu.cambiopalla.data.SetPartita
+import io.github.feeeedebu.cambiopalla.data.Squadra
+import io.github.feeeedebu.cambiopalla.data.StatoPartita
+import io.github.feeeedebu.cambiopalla.data.StatoSet
+import io.github.feeeedebu.cambiopalla.data.TipoEvento
+import io.github.feeeedebu.cambiopalla.data.Valutazione
+import io.github.feeeedebu.cambiopalla.data.battiamoNoiProposto
+import io.github.feeeedebu.cambiopalla.data.calcolaSet
+import io.github.feeeedebu.cambiopalla.data.partitaFinita
+import io.github.feeeedebu.cambiopalla.data.puntiDelSet
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+sealed interface FaseScouting {
+    data object Caricamento : FaseScouting
+    data object SenzaConvocati : FaseScouting
+
+    /** Formazione di partenza del set [numero]. */
+    data class Formazione(val numero: Int, val precedente: SetPartita?) : FaseScouting
+
+    data class Live(val set: SetPartita, val stato: StatoSet, val ultimo: Evento?, val setGiocati: List<SetPartita>) : FaseScouting
+    data class Finita(val set: List<SetPartita>) : FaseScouting
+}
+
+/** Set vinti e persi tra quelli chiusi. */
+fun List<SetPartita>.risultato(): Pair<Int, Int> =
+    filter { it.concluso }.let { chiusi -> chiusi.count { it.puntiNoi > it.puntiLoro } to chiusi.count { it.puntiNoi < it.puntiLoro } }
+
+class ScoutingViewModel(private val db: CambioPallaDatabase, private val partitaId: Long) : ViewModel() {
+
+    private val scouting = db.scouting()
+
+    var avversario by mutableStateOf("")
+        private set
+
+    val convocati: StateFlow<List<ConvocatoInCampo>> = scouting.convocati(partitaId)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val competizione = flow {
+        avversario = db.calendario().partita(partitaId)?.let { db.calendario().nomeAvversario(it.avversarioId) }.orEmpty()
+        emit(db.calendario().competizioneDellaPartita(partitaId))
+    }
+
+    private var competizioneCaricata: Competizione? = null
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val fase: StateFlow<FaseScouting> = combine(scouting.set(partitaId), scouting.convocati(partitaId), competizione) { set, conv, comp ->
+        Triple(set, conv, comp)
+    }.flatMapLatest { (set, conv, comp) ->
+        competizioneCaricata = comp
+        val aperto = set.lastOrNull { !it.concluso }
+        val (vinti, persi) = set.risultato()
+        when {
+            comp == null -> flowOf(FaseScouting.Caricamento)
+            aperto != null -> scouting.eventi(aperto.id).map { eventi ->
+                FaseScouting.Live(aperto, calcolaSet(aperto, eventi, comp.puntiDelSet(aperto.numero)), eventi.lastOrNull(), set)
+            }
+            set.isNotEmpty() && comp.partitaFinita(vinti, persi) -> flowOf(FaseScouting.Finita(set))
+            conv.isEmpty() -> flowOf(FaseScouting.SenzaConvocati)
+            else -> flowOf(FaseScouting.Formazione(set.size + 1, set.lastOrNull()))
+        }
+    }.onEach { if (it is FaseScouting.Formazione) preparaFormazione(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FaseScouting.Caricamento)
+
+    // --- Formazione di partenza ---
+
+    /** Zone 1–6 (indice 0 = zona 1). */
+    var zone by mutableStateOf(List<Long?>(6) { null })
+        private set
+    var liberi by mutableStateOf<List<Long>>(emptyList())
+        private set
+    var battiamoNoi by mutableStateOf(true)
+        private set
+    private var formazionePreparata = 0
+
+    private fun preparaFormazione(f: FaseScouting.Formazione) {
+        if (f.numero == formazionePreparata) return
+        formazionePreparata = f.numero
+        val conv = convocati.value.map { it.giocatoreId }.toSet()
+        val prec = f.precedente
+        zone = prec?.formazione?.map { id -> id.takeIf { it in conv } } ?: List(6) { null }
+        liberi = prec?.liberi?.filter { it in conv } ?: convocati.value.filter { it.libero }.map { it.giocatoreId }.take(2)
+        battiamoNoi = battiamoNoiProposto(prec)
+    }
+
+    /** Mette il giocatore nella zona; se era già in un'altra zona i due si scambiano di posto. */
+    fun assegnaZona(indice: Int, giocatoreId: Long) {
+        val nuove = zone.toMutableList()
+        val prima = nuove.indexOf(giocatoreId)
+        if (prima >= 0) nuove[prima] = nuove[indice]
+        nuove[indice] = giocatoreId
+        zone = nuove
+        liberi = liberi - giocatoreId
+    }
+
+    fun cambiaLibero(giocatoreId: Long) {
+        liberi = if (giocatoreId in liberi) liberi - giocatoreId else (liberi + giocatoreId).takeLast(2)
+        zone = zone.map { if (it == giocatoreId) null else it }
+    }
+
+    fun scegliServizio(noi: Boolean) {
+        battiamoNoi = noi
+    }
+
+    val formazioneCompleta: Boolean get() = zone.all { it != null } && zone.toSet().size == 6
+
+    fun iniziaSet(numero: Int) {
+        if (!formazioneCompleta) return
+        val z = zone.map { it!! }
+        viewModelScope.launch {
+            scouting.inserisciSet(
+                SetPartita(
+                    partitaId = partitaId, numero = numero, battiamoNoi = battiamoNoi,
+                    z1 = z[0], z2 = z[1], z3 = z[2], z4 = z[3], z5 = z[4], z6 = z[5],
+                    libero1 = liberi.getOrNull(0), libero2 = liberi.getOrNull(1),
+                ),
+            )
+            scouting.impostaStato(partitaId, StatoPartita.IN_CORSO)
+        }
+    }
+
+    // --- Live ---
+
+    /** Giocatore toccato dall'utente; se null vale quello proposto (chi batte). */
+    var giocatoreScelto by mutableStateOf<Long?>(null)
+        private set
+
+    /** Fondamentale cambiato dall'utente; se null vale quello proposto dallo scambio. */
+    var fondamentaleScelto by mutableStateOf<Fondamentale?>(null)
+        private set
+
+    fun scegliGiocatore(id: Long) {
+        giocatoreScelto = if (giocatoreScelto == id) null else id
+    }
+
+    fun scegliFondamentale(f: Fondamentale) {
+        fondamentaleScelto = f
+    }
+
+    private fun azzeraScelte() {
+        giocatoreScelto = null
+        fondamentaleScelto = null
+    }
+
+    private fun registra(set: SetPartita, e: Evento) {
+        azzeraScelte()
+        viewModelScope.launch { scouting.inserisciEvento(e.copy(setId = set.id)) }
+    }
+
+    fun azione(set: SetPartita, giocatoreId: Long, f: Fondamentale, v: Valutazione) =
+        registra(set, Evento(setId = set.id, tipo = TipoEvento.AZIONE, giocatoreId = giocatoreId, fondamentale = f, valutazione = v))
+
+    fun punto(set: SetPartita, squadra: Squadra) =
+        registra(set, Evento(setId = set.id, tipo = if (squadra == Squadra.NOI) TipoEvento.PUNTO_NOSTRO else TipoEvento.PUNTO_AVVERSARIO))
+
+    fun sostituzione(set: SetPartita, esce: Long, entra: Long) =
+        registra(set, Evento(setId = set.id, tipo = TipoEvento.SOSTITUZIONE, giocatoreId = esce, entraId = entra))
+
+    fun timeout(set: SetPartita, nostro: Boolean) =
+        registra(set, Evento(setId = set.id, tipo = TipoEvento.TIMEOUT, nostro = nostro))
+
+    fun annulla(set: SetPartita) {
+        azzeraScelte()
+        viewModelScope.launch { scouting.ultimoEvento(set.id)?.let { scouting.eliminaEvento(it) } }
+    }
+
+    fun chiudiSet(live: FaseScouting.Live) {
+        val chiuso = live.set.copy(concluso = true, puntiNoi = live.stato.puntiNoi, puntiLoro = live.stato.puntiLoro)
+        azzeraScelte()
+        viewModelScope.launch {
+            scouting.aggiornaSet(chiuso)
+            val (vinti, persi) = live.setGiocati.map { if (it.id == chiuso.id) chiuso else it }.risultato()
+            if (competizioneCaricata?.partitaFinita(vinti, persi) == true) scouting.impostaStato(partitaId, StatoPartita.CONCLUSA)
+        }
+    }
+}

@@ -1,0 +1,213 @@
+package io.github.feeeedebu.cambiopalla.data
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+enum class Fondamentale(val etichetta: String, val breve: String) {
+    BATTUTA("Battuta", "Batt"),
+    RICEZIONE("Ricezione", "Ric"),
+    ATTACCO("Attacco", "Att"),
+    MURO("Muro", "Muro"),
+    DIFESA("Difesa", "Dif"),
+    ALZATA("Alzata", "Alz"),
+    ;
+
+    /** Significato del simbolo per questo fondamentale; null se il simbolo non si usa. */
+    fun descrizione(v: Valutazione): String? = DESCRIZIONI.getValue(this)[v]
+
+    fun valutazioni(): List<Valutazione> = Valutazione.entries.filter { descrizione(it) != null }
+
+    private companion object {
+        val DESCRIZIONI: Map<Fondamentale, Map<Valutazione, String>> = mapOf(
+            BATTUTA to mapOf(
+                Valutazione.PERFETTA to "Ace",
+                Valutazione.POSITIVA to "Ricez. loro scarsa",
+                Valutazione.NEGATIVA to "Ricez. loro buona",
+                Valutazione.SCARSA to "Free ball",
+                Valutazione.ERRORE to "Errore",
+            ),
+            RICEZIONE to mapOf(
+                Valutazione.PERFETTA to "Perfetta",
+                Valutazione.POSITIVA to "Buona",
+                Valutazione.SUFFICIENTE to "No primo tempo",
+                Valutazione.NEGATIVA to "Palla alta",
+                Valutazione.SCARSA to "Rimandata di là",
+                Valutazione.ERRORE to "Errore",
+            ),
+            ATTACCO to mapOf(
+                Valutazione.PERFETTA to "Punto",
+                Valutazione.POSITIVA to "Loro in difficoltà",
+                Valutazione.NEGATIVA to "Difeso",
+                Valutazione.SCARSA to "Murato",
+                Valutazione.ERRORE to "Errore",
+            ),
+            MURO to mapOf(
+                Valutazione.PERFETTA to "Punto",
+                Valutazione.POSITIVA to "Ripreso da noi",
+                Valutazione.NEGATIVA to "Ripreso da loro",
+                Valutazione.SCARSA to "Invasione",
+                Valutazione.ERRORE to "Mani-out",
+            ),
+            DIFESA to mapOf(
+                Valutazione.PERFETTA to "Perfetta",
+                Valutazione.POSITIVA to "Buona",
+                Valutazione.NEGATIVA to "Scarsa",
+                Valutazione.SCARSA to "Rimandata di là",
+                Valutazione.ERRORE to "Errore",
+            ),
+            ALZATA to mapOf(
+                Valutazione.PERFETTA to "Perfetta",
+                Valutazione.POSITIVA to "Buona",
+                Valutazione.NEGATIVA to "Scarsa",
+                Valutazione.ERRORE to "Errore",
+            ),
+        )
+    }
+}
+
+/** Scala a 6 simboli dello scouting di pallavolo. */
+enum class Valutazione(val simbolo: String) {
+    PERFETTA("#"),
+    POSITIVA("+"),
+    SUFFICIENTE("!"),
+    NEGATIVA("-"),
+    SCARSA("/"),
+    ERRORE("="),
+}
+
+enum class TipoEvento {
+    /** Tocco di un nostro giocatore: fondamentale + valutazione. */
+    AZIONE,
+
+    /** Punto nostro senza un'azione registrata (es. errore in battuta avversario). */
+    PUNTO_NOSTRO,
+
+    /** Punto avversario senza un nostro errore registrato. */
+    PUNTO_AVVERSARIO,
+
+    /** Esce [Evento.giocatoreId], entra [Evento.entraId]. */
+    SOSTITUZIONE,
+    TIMEOUT,
+}
+
+/**
+ * Un set giocato con lo scouting. La formazione è quella di partenza:
+ * il punteggio e le posizioni durante il set si ricalcolano dagli eventi.
+ */
+@Entity(
+    tableName = "set_partita",
+    foreignKeys = [
+        ForeignKey(entity = Partita::class, parentColumns = ["id"], childColumns = ["partitaId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index(value = ["partitaId", "numero"], unique = true)],
+)
+data class SetPartita(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val partitaId: Long,
+    val numero: Int,
+    /** true se il primo servizio del set è nostro. */
+    val battiamoNoi: Boolean,
+    /** Giocatori nelle zone 1–6 a inizio set (zona 1 = chi batte). */
+    val z1: Long,
+    val z2: Long,
+    val z3: Long,
+    val z4: Long,
+    val z5: Long,
+    val z6: Long,
+    val libero1: Long? = null,
+    val libero2: Long? = null,
+    val concluso: Boolean = false,
+    /** Punteggio finale, scritto alla chiusura del set per mostrare i risultati senza ricalcolare. */
+    val puntiNoi: Int = 0,
+    val puntiLoro: Int = 0,
+) {
+    val formazione: List<Long> get() = listOf(z1, z2, z3, z4, z5, z6)
+    val liberi: List<Long> get() = listOfNotNull(libero1, libero2)
+}
+
+@Entity(
+    tableName = "evento",
+    foreignKeys = [
+        ForeignKey(entity = SetPartita::class, parentColumns = ["id"], childColumns = ["setId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("setId"), Index("giocatoreId")],
+)
+data class Evento(
+    /** Crescente: l'ordine degli eventi nel set. */
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val setId: Long,
+    val tipo: TipoEvento,
+    val ora: Long = System.currentTimeMillis(),
+    val giocatoreId: Long? = null,
+    val fondamentale: Fondamentale? = null,
+    val valutazione: Valutazione? = null,
+    /** Per le sostituzioni: chi entra. */
+    val entraId: Long? = null,
+    /** Per i timeout: true se chiamato da noi. */
+    val nostro: Boolean? = null,
+)
+
+/** Un convocato con i dati che servono in campo. */
+data class ConvocatoInCampo(
+    val giocatoreId: Long,
+    val numero: Int,
+    val libero: Boolean,
+    val cognome: String,
+    val nome: String,
+    val ruolo: Ruolo,
+)
+
+@Dao
+abstract class ScoutingDao {
+
+    @Query(
+        """
+        SELECT c.giocatoreId, c.numero, c.libero, g.cognome, g.nome, g.ruolo
+        FROM convocazione c JOIN giocatore g ON g.id = c.giocatoreId
+        WHERE c.partitaId = :partitaId
+        ORDER BY c.numero
+        """,
+    )
+    abstract fun convocati(partitaId: Long): Flow<List<ConvocatoInCampo>>
+
+    @Query("SELECT * FROM set_partita WHERE partitaId = :partitaId ORDER BY numero")
+    abstract fun set(partitaId: Long): Flow<List<SetPartita>>
+
+    @Insert
+    abstract suspend fun inserisciSet(s: SetPartita): Long
+
+    @Update
+    abstract suspend fun aggiornaSet(s: SetPartita)
+
+    @Query("SELECT * FROM evento WHERE setId = :setId ORDER BY id")
+    abstract fun eventi(setId: Long): Flow<List<Evento>>
+
+    @Insert
+    abstract suspend fun inserisciEvento(e: Evento): Long
+
+    @Query("SELECT * FROM evento WHERE setId = :setId ORDER BY id DESC LIMIT 1")
+    abstract suspend fun ultimoEvento(setId: Long): Evento?
+
+    @Delete
+    abstract suspend fun eliminaEvento(e: Evento)
+
+    @Query("UPDATE partita SET stato = :stato WHERE id = :partitaId")
+    abstract suspend fun impostaStato(partitaId: Long, stato: StatoPartita)
+
+    /** true se il giocatore compare in qualche set o evento: allora non si può cancellare. */
+    @Query(
+        """
+        SELECT EXISTS(SELECT 1 FROM evento WHERE giocatoreId = :id OR entraId = :id)
+            OR EXISTS(SELECT 1 FROM set_partita WHERE :id IN (z1, z2, z3, z4, z5, z6, libero1, libero2))
+        """,
+    )
+    abstract suspend fun giocatoreUsato(id: Long): Boolean
+}

@@ -46,6 +46,10 @@ class GiocatoreViewModel(
 
     private var originale: Giocatore? = null
 
+    /** false se il giocatore ha già set o azioni registrate: le statistiche non devono perdere pezzi. */
+    var eliminabile by mutableStateOf(true)
+        private set
+
     /** Il resto della rosa, per avvisare dei numeri già usati. */
     val rosa: StateFlow<List<Giocatore>> = db.giocatori().rosa(stagioneId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -55,6 +59,7 @@ class GiocatoreViewModel(
             viewModelScope.launch {
                 db.giocatori().perId(giocatoreId)?.let { g ->
                     originale = g
+                    eliminabile = !db.scouting().giocatoreUsato(g.id)
                     modulo = ModuloGiocatore(
                         cognome = g.cognome,
                         nome = g.nome,

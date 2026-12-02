@@ -68,6 +68,7 @@ fun PartitaScreen(
     partitaId: Long,
     onFatto: () -> Unit,
     onApriConvocati: () -> Unit,
+    onScouting: () -> Unit,
     vm: PartitaViewModel = viewModel(key = "partita-$stagioneId-$partitaId") {
         PartitaViewModel(database(), stagioneId, partitaId)
     },
@@ -126,6 +127,17 @@ fun PartitaScreen(
                             )
                         }
                         Button(onClick = onApriConvocati) { Text(if (convocati == 0) "Prepara" else "Modifica") }
+                    }
+                }
+                if (convocati > 0) {
+                    Button(onClick = onScouting, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                        Text(
+                            when (m.stato) {
+                                StatoPartita.IN_CORSO -> "Riprendi scouting"
+                                StatoPartita.CONCLUSA -> "Risultato dello scouting"
+                                else -> "Inizia scouting"
+                            },
+                        )
                     }
                 }
             }

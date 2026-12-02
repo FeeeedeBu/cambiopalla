@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "e6c51f89d1d2da5ddedb4e026f3ddbd8",
+    "identityHash": "1ef0810d38c7c7f2ac89cdd43d2fdfb4",
     "entities": [
       {
         "tableName": "stagione",
@@ -538,11 +538,230 @@
             ]
           }
         ]
+      },
+      {
+        "tableName": "set_partita",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `partitaId` INTEGER NOT NULL, `numero` INTEGER NOT NULL, `battiamoNoi` INTEGER NOT NULL, `z1` INTEGER NOT NULL, `z2` INTEGER NOT NULL, `z3` INTEGER NOT NULL, `z4` INTEGER NOT NULL, `z5` INTEGER NOT NULL, `z6` INTEGER NOT NULL, `libero1` INTEGER, `libero2` INTEGER, `concluso` INTEGER NOT NULL, `puntiNoi` INTEGER NOT NULL, `puntiLoro` INTEGER NOT NULL, FOREIGN KEY(`partitaId`) REFERENCES `partita`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "partitaId",
+            "columnName": "partitaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "numero",
+            "columnName": "numero",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "battiamoNoi",
+            "columnName": "battiamoNoi",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "z1",
+            "columnName": "z1",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "z2",
+            "columnName": "z2",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "z3",
+            "columnName": "z3",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "z4",
+            "columnName": "z4",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "z5",
+            "columnName": "z5",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "z6",
+            "columnName": "z6",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "libero1",
+            "columnName": "libero1",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "libero2",
+            "columnName": "libero2",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "concluso",
+            "columnName": "concluso",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "puntiNoi",
+            "columnName": "puntiNoi",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "puntiLoro",
+            "columnName": "puntiLoro",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_set_partita_partitaId_numero",
+            "unique": true,
+            "columnNames": [
+              "partitaId",
+              "numero"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_set_partita_partitaId_numero` ON `${TABLE_NAME}` (`partitaId`, `numero`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "partita",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "partitaId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "evento",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `setId` INTEGER NOT NULL, `tipo` TEXT NOT NULL, `ora` INTEGER NOT NULL, `giocatoreId` INTEGER, `fondamentale` TEXT, `valutazione` TEXT, `entraId` INTEGER, `nostro` INTEGER, FOREIGN KEY(`setId`) REFERENCES `set_partita`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "setId",
+            "columnName": "setId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tipo",
+            "columnName": "tipo",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ora",
+            "columnName": "ora",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "giocatoreId",
+            "columnName": "giocatoreId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fondamentale",
+            "columnName": "fondamentale",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "valutazione",
+            "columnName": "valutazione",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "entraId",
+            "columnName": "entraId",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "nostro",
+            "columnName": "nostro",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_evento_setId",
+            "unique": false,
+            "columnNames": [
+              "setId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_evento_setId` ON `${TABLE_NAME}` (`setId`)"
+          },
+          {
+            "name": "index_evento_giocatoreId",
+            "unique": false,
+            "columnNames": [
+              "giocatoreId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_evento_giocatoreId` ON `${TABLE_NAME}` (`giocatoreId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "set_partita",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "setId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e6c51f89d1d2da5ddedb4e026f3ddbd8')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1ef0810d38c7c7f2ac89cdd43d2fdfb4')"
     ]
   }
 }

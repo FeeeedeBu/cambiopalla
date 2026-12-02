@@ -93,7 +93,9 @@ abstract class CalendarioDao {
     @Query(
         """
         SELECT p.*, a.nome AS avversario, f.nome AS fase, c.id AS competizioneId, c.nome AS competizione, c.tipo AS tipo,
-            (SELECT COUNT(*) FROM convocazione cv WHERE cv.partitaId = p.id) AS convocati
+            (SELECT COUNT(*) FROM convocazione cv WHERE cv.partitaId = p.id) AS convocati,
+            (SELECT COUNT(*) FROM set_partita s WHERE s.partitaId = p.id AND s.concluso AND s.puntiNoi > s.puntiLoro) AS setVinti,
+            (SELECT COUNT(*) FROM set_partita s WHERE s.partitaId = p.id AND s.concluso AND s.puntiNoi < s.puntiLoro) AS setPersi
         FROM partita p
         JOIN fase f ON f.id = p.faseId
         JOIN competizione c ON c.id = f.competizioneId
