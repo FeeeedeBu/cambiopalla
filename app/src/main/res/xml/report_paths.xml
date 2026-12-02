@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cartella da cui si condividono i PDF dei report (cache dell'app). -->
+<!-- Cartelle da cui si condividono i PDF dei report e i backup (cache dell'app). -->
 <paths>
     <cache-path name="report" path="report/" />
+    <cache-path name="backup" path="backup/" />
 </paths>

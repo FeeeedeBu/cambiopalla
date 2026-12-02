@@ -6,6 +6,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import io.github.feeeedebu.cambiopalla.ui.backup.BackupScreen
 import io.github.feeeedebu.cambiopalla.ui.calendario.CalendarioScreen
 import io.github.feeeedebu.cambiopalla.ui.calendario.CompetizioneScreen
 import io.github.feeeedebu.cambiopalla.ui.calendario.CompetizioniScreen
@@ -21,6 +22,7 @@ import io.github.feeeedebu.cambiopalla.ui.stagioni.StagioniScreen
 private object Rotte {
     const val HOME = "home"
     const val STAGIONI = "stagioni"
+    const val BACKUP = "backup"
     const val ROSA = "rosa/{stagioneId}"
     const val GIOCATORE = "giocatore/{stagioneId}/{giocatoreId}"
     const val CALENDARIO = "calendario/{stagioneId}"
@@ -53,10 +55,14 @@ fun CambioPallaNavHost() {
         composable(Rotte.HOME) {
             HomeScreen(
                 onApriStagioni = { nav.navigate(Rotte.STAGIONI) },
+                onApriBackup = { nav.navigate(Rotte.BACKUP) },
                 onApriRosa = { nav.navigate(Rotte.rosa(it)) },
                 onApriCalendario = { nav.navigate(Rotte.calendario(it)) },
                 onScouting = { stagioneId, partitaId -> nav.navigate(Rotte.scouting(stagioneId, partitaId)) },
             )
+        }
+        composable(Rotte.BACKUP) {
+            BackupScreen(onIndietro = { nav.popBackStack() })
         }
         composable(Rotte.STAGIONI) {
             StagioniScreen(onIndietro = { nav.popBackStack() })
