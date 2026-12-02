@@ -84,6 +84,10 @@ data class DatiReport(
     val dataFile: String,
 )
 
+/** "Rossi Giorgio": il cognome da solo non basta quando in squadra ci sono omonimi. */
+private val ConvocatoInCampo.nomeCompleto: String
+    get() = listOf(cognome, nome).filter { it.isNotBlank() }.joinToString(" ")
+
 private fun Rapporto.testo() = if (totale == 0) "–" else "${quota.percento()} ($vinti/$totale)"
 
 private fun punteggio(noi: Int, loro: Int) = "$noi–$loro"
@@ -251,7 +255,8 @@ fun componiReport(d: DatiReport): Report {
                 "Pti",
                 "Tot", "Pos",
             ),
-            larghezze = listOf(18, 74, 18, 20, 20, 20, 20, 20, 30, 20, 26, 26, 20, 20, 20, 20, 20, 30, 20, 20, 26),
+            // Giocatore largo: ci va anche il nome (in squadra ci possono essere padre e figlio, stesse iniziali).
+            larghezze = listOf(18, 89, 18, 20, 20, 20, 20, 20, 30, 20, 26, 26, 20, 20, 20, 20, 20, 30, 20, 20, 26),
             aSinistra = setOf(1),
             righe = giocatori.map { c ->
                 val s = perId.getValue(c.giocatoreId)
@@ -262,7 +267,7 @@ fun componiReport(d: DatiReport): Report {
                 val df = s.di(Fondamentale.DIFESA)
                 fun n(x: Int) = if (x == 0) "" else "$x"
                 listOf(
-                    "${c.numero}", c.cognome, "${s.setGiocati}", n(s.punti), n(s.errori),
+                    "${c.numero}", c.nomeCompleto, "${s.setGiocati}", n(s.punti), n(s.errori),
                     n(b.totale), n(b[Valutazione.PERFETTA]), n(b[Valutazione.ERRORE]), if (b.totale > 0) b.efficienzaBattuta.percento() else "",
                     n(r.totale), if (r.totale > 0) r.perfetta.percento() else "", if (r.totale > 0) r.positivita.percento() else "", n(r[Valutazione.ERRORE]),
                     n(at.totale), n(at[Valutazione.PERFETTA]), n(at[Valutazione.ERRORE]), n(at[Valutazione.SCARSA]),

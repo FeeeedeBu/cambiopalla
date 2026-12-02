@@ -266,8 +266,11 @@ private fun GraficoVista(g: Grafico, stile: StileGrafici) {
 /** La tabella del report: scorre in orizzontale se è più larga dello schermo (il tabellino giocatori). */
 @Composable
 private fun TabellaVista(t: Tabella) = BoxWithConstraints(Modifier.fillMaxWidth()) {
-    // Si allarga fino a riempire la scheda (al massimo 1,3 volte); se non ci sta, scorre.
-    val scala = (maxWidth.value / t.larghezze.sum()).coerceIn(1f, 1.3f)
+    // Larghezza piena (1,3) se ci sta o se va comunque fatta scorrere (il tabellino giocatori);
+    // una tabella che ci starebbe solo un po' più stretta si adatta alla scheda invece di scorrere.
+    val piena = 1.3f
+    val adatta = maxWidth.value / t.larghezze.sum()
+    val scala = if (adatta in 1f..piena) adatta else piena
     Column(Modifier.horizontalScroll(rememberScrollState())) {
         t.gruppi?.let { gruppi ->
             Row {
