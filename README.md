@@ -22,3 +22,7 @@ Quando sarà pronta, ogni versione sarà nella pagina [Releases](../../releases)
 3. Per aggiornare, scarica e installa l'APK della nuova versione: i dati restano.
 
 Requisiti: Android 8.0 o successivo.
+
+## Sviluppo
+
+App nativa Android in Kotlin con Jetpack Compose. Gli APK si compilano con GitHub Actions; per pubblicare una versione vedi [docs/RILASCIO.md](docs/RILASCIO.md).
