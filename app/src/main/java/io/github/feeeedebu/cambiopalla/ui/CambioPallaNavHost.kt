@@ -10,6 +10,7 @@ import io.github.feeeedebu.cambiopalla.ui.calendario.CalendarioScreen
 import io.github.feeeedebu.cambiopalla.ui.calendario.CompetizioneScreen
 import io.github.feeeedebu.cambiopalla.ui.calendario.CompetizioniScreen
 import io.github.feeeedebu.cambiopalla.ui.calendario.PartitaScreen
+import io.github.feeeedebu.cambiopalla.ui.convocazioni.ConvocazioniScreen
 import io.github.feeeedebu.cambiopalla.ui.home.HomeScreen
 import io.github.feeeedebu.cambiopalla.ui.rosa.GiocatoreScreen
 import io.github.feeeedebu.cambiopalla.ui.rosa.RosaScreen
@@ -24,6 +25,7 @@ private object Rotte {
     const val COMPETIZIONI = "competizioni/{stagioneId}"
     const val COMPETIZIONE = "competizione/{stagioneId}/{competizioneId}"
     const val PARTITA = "partita/{stagioneId}/{partitaId}"
+    const val CONVOCAZIONI = "convocazioni/{stagioneId}/{partitaId}"
 
     fun rosa(stagioneId: Long) = "rosa/$stagioneId"
 
@@ -35,6 +37,7 @@ private object Rotte {
     /** competizioneId / partitaId = 0 per crearne una nuova. */
     fun competizione(stagioneId: Long, competizioneId: Long) = "competizione/$stagioneId/$competizioneId"
     fun partita(stagioneId: Long, partitaId: Long) = "partita/$stagioneId/$partitaId"
+    fun convocazioni(stagioneId: Long, partitaId: Long) = "convocazioni/$stagioneId/$partitaId"
 }
 
 @Composable
@@ -101,10 +104,22 @@ fun CambioPallaNavHost() {
             )
         }
         composable(Rotte.PARTITA, arguments = listOf(argId("stagioneId"), argId("partitaId"))) { voce ->
+            val stagioneId = voce.arguments!!.getLong("stagioneId")
+            val partitaId = voce.arguments!!.getLong("partitaId")
             PartitaScreen(
-                stagioneId = voce.arguments!!.getLong("stagioneId"),
+                stagioneId = stagioneId,
+                partitaId = partitaId,
+                onFatto = { nav.popBackStack() },
+                onApriConvocati = { nav.navigate(Rotte.convocazioni(stagioneId, partitaId)) },
+            )
+        }
+        composable(Rotte.CONVOCAZIONI, arguments = listOf(argId("stagioneId"), argId("partitaId"))) { voce ->
+            val stagioneId = voce.arguments!!.getLong("stagioneId")
+            ConvocazioniScreen(
+                stagioneId = stagioneId,
                 partitaId = voce.arguments!!.getLong("partitaId"),
                 onFatto = { nav.popBackStack() },
+                onApriRosa = { nav.navigate(Rotte.rosa(stagioneId)) },
             )
         }
     }

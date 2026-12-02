@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "ad459f10a040b01c800af35d0b5ade36",
+    "identityHash": "e6c51f89d1d2da5ddedb4e026f3ddbd8",
     "entities": [
       {
         "tableName": "stagione",
@@ -125,7 +125,7 @@
       },
       {
         "tableName": "competizione",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `stagioneId` INTEGER NOT NULL, `nome` TEXT NOT NULL, `tipo` TEXT NOT NULL, `ufficiale` INTEGER NOT NULL, `formato` TEXT NOT NULL, `setFissi` INTEGER NOT NULL, `puntiSet` INTEGER NOT NULL, `puntiTieBreak` INTEGER NOT NULL, FOREIGN KEY(`stagioneId`) REFERENCES `stagione`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `stagioneId` INTEGER NOT NULL, `nome` TEXT NOT NULL, `tipo` TEXT NOT NULL, `ufficiale` INTEGER NOT NULL, `formato` TEXT NOT NULL, `setFissi` INTEGER NOT NULL, `puntiSet` INTEGER NOT NULL, `puntiTieBreak` INTEGER NOT NULL, `maxConvocati` INTEGER NOT NULL, `maxLiberi` INTEGER NOT NULL, FOREIGN KEY(`stagioneId`) REFERENCES `stagione`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -178,6 +178,18 @@
           {
             "fieldPath": "puntiTieBreak",
             "columnName": "puntiTieBreak",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxConvocati",
+            "columnName": "maxConvocati",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxLiberi",
+            "columnName": "maxLiberi",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -444,11 +456,93 @@
             ]
           }
         ]
+      },
+      {
+        "tableName": "convocazione",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`partitaId` INTEGER NOT NULL, `giocatoreId` INTEGER NOT NULL, `numero` INTEGER NOT NULL, `libero` INTEGER NOT NULL, PRIMARY KEY(`partitaId`, `giocatoreId`), FOREIGN KEY(`partitaId`) REFERENCES `partita`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`giocatoreId`) REFERENCES `giocatore`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "partitaId",
+            "columnName": "partitaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "giocatoreId",
+            "columnName": "giocatoreId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "numero",
+            "columnName": "numero",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "libero",
+            "columnName": "libero",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "partitaId",
+            "giocatoreId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_convocazione_giocatoreId",
+            "unique": false,
+            "columnNames": [
+              "giocatoreId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_convocazione_giocatoreId` ON `${TABLE_NAME}` (`giocatoreId`)"
+          },
+          {
+            "name": "index_convocazione_partitaId_numero",
+            "unique": true,
+            "columnNames": [
+              "partitaId",
+              "numero"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_convocazione_partitaId_numero` ON `${TABLE_NAME}` (`partitaId`, `numero`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "partita",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "partitaId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "giocatore",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "giocatoreId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ad459f10a040b01c800af35d0b5ade36')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e6c51f89d1d2da5ddedb4e026f3ddbd8')"
     ]
   }
 }

@@ -19,6 +19,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -65,12 +67,14 @@ fun PartitaScreen(
     stagioneId: Long,
     partitaId: Long,
     onFatto: () -> Unit,
+    onApriConvocati: () -> Unit,
     vm: PartitaViewModel = viewModel(key = "partita-$stagioneId-$partitaId") {
         PartitaViewModel(database(), stagioneId, partitaId)
     },
 ) {
     val competizioni by vm.competizioni.collectAsStateWithLifecycle()
     val avversari by vm.avversari.collectAsStateWithLifecycle()
+    val convocati by vm.convocati.collectAsStateWithLifecycle()
     val m = vm.modulo
     var sceltaData by rememberSaveable { mutableStateOf(false) }
     var sceltaOra by rememberSaveable { mutableStateOf(false) }
@@ -111,6 +115,20 @@ fun PartitaScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (!vm.nuova) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Convocati", style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                if (convocati == 0) "Lista da preparare" else "$convocati giocatori",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                        Button(onClick = onApriConvocati) { Text(if (convocati == 0) "Prepara" else "Modifica") }
+                    }
+                }
+            }
             Sezione("Competizione") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     competizioni.forEach { c ->

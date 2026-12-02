@@ -130,7 +130,8 @@ private fun Riepilogo(
             },
             dettaglio = when {
                 prossima != null -> prossima.partita.inizio.dataOraBreve() +
-                    (if (prossima.partita.inCasa) " · in casa" else " · in trasferta")
+                    (if (prossima.partita.inCasa) " · in casa" else " · in trasferta") +
+                    (if (prossima.convocati > 0) "\n${prossima.convocati} convocati" else "\nConvocati da preparare")
                 s.partite == 0 -> "Tocca per inserire competizioni e partite"
                 else -> "Tocca per vedere il calendario"
             },

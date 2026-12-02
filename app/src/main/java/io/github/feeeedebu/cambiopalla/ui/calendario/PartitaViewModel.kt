@@ -16,6 +16,7 @@ import io.github.feeeedebu.cambiopalla.ui.comuni.prossimoSabato
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -57,6 +58,10 @@ class PartitaViewModel(
 
     val avversari: StateFlow<List<Avversario>> = db.calendario().avversari(stagioneId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Giocatori convocati: si aggiorna quando si torna dalla schermata convocazioni. */
+    val convocati: StateFlow<Int> = (if (nuova) flowOf(0) else db.convocazioni().quanti(partitaId))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     init {
         viewModelScope.launch {

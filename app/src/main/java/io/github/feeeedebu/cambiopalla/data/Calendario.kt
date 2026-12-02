@@ -43,6 +43,9 @@ data class Competizione(
     val setFissi: Int = 4,
     val puntiSet: Int = 25,
     val puntiTieBreak: Int = 15,
+    /** Limiti del regolamento per la lista dei convocati (di solito 14, con 2 liberi). */
+    val maxConvocati: Int = 14,
+    val maxLiberi: Int = 2,
 ) {
     val descrizioneFormato: String
         get() = when (formato) {
@@ -123,6 +126,8 @@ data class VocePartita(
     val competizioneId: Long,
     val competizione: String,
     val tipo: TipoCompetizione,
+    /** Quanti giocatori sono già stati convocati (0 = convocazioni da fare). */
+    val convocati: Int,
 )
 
 data class CompetizioneConFasi(

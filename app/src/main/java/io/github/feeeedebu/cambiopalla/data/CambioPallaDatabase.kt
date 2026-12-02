@@ -18,6 +18,7 @@ import androidx.room.RoomDatabase
         Fase::class,
         Avversario::class,
         Partita::class,
+        Convocazione::class,
     ],
     version = 1,
     exportSchema = true,
@@ -26,6 +27,7 @@ abstract class CambioPallaDatabase : RoomDatabase() {
     abstract fun stagioni(): StagioneDao
     abstract fun giocatori(): GiocatoreDao
     abstract fun calendario(): CalendarioDao
+    abstract fun convocazioni(): ConvocazioniDao
 
     companion object {
         fun crea(context: Context): CambioPallaDatabase =
