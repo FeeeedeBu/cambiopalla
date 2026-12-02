@@ -65,4 +65,41 @@ class StatisticheTest {
         assertEquals("–", Conteggio().positivita.percento())
         assertEquals(2, analisi.squadra.getValue(Fondamentale.RICEZIONE).totale)
     }
+    @Test
+    fun `andamento punto a punto e serie di punti consecutivi`() {
+        val andamento = analisi.andamenti.single()
+        assertEquals(
+            listOf(Punteggio(0, 0), Punteggio(1, 0), Punteggio(1, 1), Punteggio(1, 2), Punteggio(1, 3), Punteggio(2, 3)),
+            andamento.punteggi,
+        )
+        assertEquals(
+            listOf(Serie(Squadra.NOI, 0, 1), Serie(Squadra.LORO, 1, 4), Serie(Squadra.NOI, 4, 5)),
+            andamento.serie,
+        )
+        assertEquals(3, andamento.serieMigliore(Squadra.LORO)!!.punti)
+        assertEquals(Fondamentale.ATTACCO, analisi.scambi.first().causa)
+        assertEquals(null, analisi.scambi.last().causa)
+    }
+
+    @Test
+    fun `timeout e correzioni nell'andamento`() {
+        val eventi = listOf(
+            Evento(setId = 7, tipo = TipoEvento.PUNTO_NOSTRO),
+            Evento(setId = 7, tipo = TipoEvento.TIMEOUT, nostro = false),
+            Evento(setId = 7, tipo = TipoEvento.PUNTO_NOSTRO),
+            // Allineamento al referto: un punto saltato.
+            Evento(setId = 7, tipo = TipoEvento.CORREZIONE, puntiNoi = 3, puntiLoro = 0, nostro = true, rotazioni = 0),
+            Evento(setId = 7, tipo = TipoEvento.PUNTO_NOSTRO),
+        )
+        val andamento = analizzaPartita(listOf(set), mapOf(7L to eventi), ruoli, comp).andamenti.single()
+        assertEquals(
+            listOf(Punteggio(0, 0), Punteggio(1, 0), Punteggio(2, 0), Punteggio(3, 0, correzione = true), Punteggio(4, 0)),
+            andamento.punteggi,
+        )
+        assertEquals(listOf(1 to Squadra.LORO), andamento.timeout)
+        // La correzione spezza la serie: 2 punti di fila, poi un altro.
+        assertEquals(listOf(Serie(Squadra.NOI, 0, 2), Serie(Squadra.NOI, 3, 4)), andamento.serie)
+        assertEquals(2, andamento.serieMigliore(Squadra.NOI)!!.punti)
+        assertEquals(null, andamento.serieMigliore(Squadra.LORO))
+    }
 }
