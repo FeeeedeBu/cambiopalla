@@ -59,6 +59,7 @@ fun ScoutingScreen(
     partitaId: Long,
     onIndietro: () -> Unit,
     onApriConvocati: () -> Unit,
+    onApriReport: () -> Unit,
     vm: ScoutingViewModel = viewModel(key = "scouting-$partitaId") { ScoutingViewModel(database(), partitaId) },
 ) {
     val fase by vm.fase.collectAsStateWithLifecycle()
@@ -76,9 +77,9 @@ fun ScoutingScreen(
                 onApriConvocati,
             )
         }
-        is FaseScouting.Formazione -> Formazione(vm, f, convocati, perId, onIndietro)
+        is FaseScouting.Formazione -> Formazione(vm, f, convocati, perId, onIndietro, onApriReport)
         is FaseScouting.Live -> Live(vm, f, convocati, perId, onIndietro)
-        is FaseScouting.Finita -> Pagina("Partita finita", onIndietro) { padding -> Risultato(padding, vm.avversario, f.set, onIndietro) }
+        is FaseScouting.Finita -> Pagina("Partita finita", onIndietro) { padding -> Risultato(padding, vm.avversario, f.set, onIndietro, onApriReport) }
     }
 }
 
@@ -127,6 +128,7 @@ private fun Formazione(
     convocati: List<ConvocatoInCampo>,
     perId: Map<Long, ConvocatoInCampo>,
     onIndietro: () -> Unit,
+    onApriReport: () -> Unit,
 ) {
     var zonaDaScegliere by rememberSaveable { mutableStateOf<Int?>(null) }
 
@@ -134,6 +136,8 @@ private fun Formazione(
         titolo = "Set ${f.numero} · formazione",
         onIndietro = onIndietro,
         azioni = {
+            // Tra un set e l'altro: il riepilogo dei set giocati.
+            if (f.precedente != null) TextButton(onClick = onApriReport) { Text("Report") }
             Button(onClick = { vm.iniziaSet(f.numero) }, enabled = vm.formazioneCompleta, modifier = Modifier.padding(end = 8.dp)) {
                 Text("Inizia")
             }
@@ -261,7 +265,7 @@ internal fun Casella(
 // --- Fine partita ---
 
 @Composable
-private fun Risultato(padding: PaddingValues, avversario: String, set: List<SetPartita>, onIndietro: () -> Unit) {
+private fun Risultato(padding: PaddingValues, avversario: String, set: List<SetPartita>, onIndietro: () -> Unit, onApriReport: () -> Unit) {
     val (vinti, persi) = set.risultato()
     Column(
         Modifier.fillMaxSize().padding(padding).padding(24.dp),
@@ -274,12 +278,7 @@ private fun Risultato(padding: PaddingValues, avversario: String, set: List<SetP
         set.filter { it.concluso }.forEach {
             Text("Set ${it.numero}   ${it.puntiNoi} – ${it.puntiLoro}", style = MaterialTheme.typography.titleMedium)
         }
-        Text(
-            "Il report della partita arriverà nel prossimo aggiornamento.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Button(onClick = onIndietro, modifier = Modifier.fillMaxWidth()) { Text("Fatto") }
+        Button(onClick = onApriReport, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Report e condivisione PDF") }
+        TextButton(onClick = onIndietro, modifier = Modifier.fillMaxWidth()) { Text("Fatto") }
     }
 }
