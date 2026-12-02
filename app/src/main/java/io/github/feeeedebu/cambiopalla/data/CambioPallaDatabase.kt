@@ -22,7 +22,7 @@ import androidx.room.RoomDatabase
         SetPartita::class,
         Evento::class,
     ],
-    version = 1,
+    version = CambioPallaDatabase.VERSIONE,
     exportSchema = true,
 )
 abstract class CambioPallaDatabase : RoomDatabase() {
@@ -33,7 +33,10 @@ abstract class CambioPallaDatabase : RoomDatabase() {
     abstract fun scouting(): ScoutingDao
 
     companion object {
+        /** Versione dello schema: va aumentata (con una migrazione) a ogni modifica. */
+        const val VERSIONE = 1
+
         fun crea(context: Context): CambioPallaDatabase =
-            Room.databaseBuilder(context, CambioPallaDatabase::class.java, "cambiopalla.db").build()
+            Room.databaseBuilder(context, CambioPallaDatabase::class.java, NOME_DATABASE).build()
     }
 }

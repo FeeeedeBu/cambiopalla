@@ -19,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,13 +43,21 @@ import io.github.feeeedebu.cambiopalla.ui.comuni.database
 @Composable
 fun HomeScreen(
     onApriStagioni: () -> Unit,
+    onApriBackup: () -> Unit,
     onApriRosa: (stagioneId: Long) -> Unit,
     onApriCalendario: (stagioneId: Long) -> Unit,
     onScouting: (stagioneId: Long, partitaId: Long) -> Unit,
     vm: HomeViewModel = viewModel { HomeViewModel(database()) },
 ) {
     val stato by vm.stato.collectAsStateWithLifecycle()
-    Scaffold(topBar = { TopAppBar(title = { Text("Cambio Palla") }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Cambio Palla") },
+                actions = { TextButton(onClick = onApriBackup) { Text("Backup") } },
+            )
+        },
+    ) { padding ->
         when (val s = stato) {
             HomeStato.Caricamento -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
                 CircularProgressIndicator()
