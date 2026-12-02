@@ -9,6 +9,7 @@ App Android per lo scouting delle partite di pallavolo della propria squadra: si
 - Rosa della stagione, con numeri di maglia scelti partita per partita
 - Stagioni, competizioni, gironi e amichevoli
 - Scouting live di battuta, ricezione, attacco, muro, difesa e alzata, con punteggio e rotazioni automatici
+- Cambi controllati secondo il regolamento: 6 per set, la riserva entra una volta e rientra solo il titolare che ha sostituito (quelli eccezionali si registrano lo stesso, con un avviso)
 - Correzioni anche a partita finita: si modifica o elimina qualsiasi azione e si allinea il punteggio al referto
 - Report di fine gara (e tra un set e l'altro): tabellino per giocatore, side-out, break-point, resa per rotazione
 - Condivisione dei PDF con il menu Condividi di Android
