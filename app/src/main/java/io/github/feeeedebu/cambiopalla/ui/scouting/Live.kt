@@ -37,14 +37,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.feeeedebu.cambiopalla.data.CAMBI_PER_SET
 import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
 import io.github.feeeedebu.cambiopalla.data.Evento
 import io.github.feeeedebu.cambiopalla.data.Fondamentale
+import io.github.feeeedebu.cambiopalla.data.Irregolarita
 import io.github.feeeedebu.cambiopalla.data.Squadra
+import io.github.feeeedebu.cambiopalla.data.StatoSet
 import io.github.feeeedebu.cambiopalla.data.TipoEvento
 import io.github.feeeedebu.cambiopalla.data.esito
 import io.github.feeeedebu.cambiopalla.ui.comuni.NumeroMaglia
@@ -200,6 +204,8 @@ internal fun Live(
 
     when (dialogo) {
         Dialogo.CAMBIO -> DialogoCambio(
+            stato = s,
+            perId = perId,
             inCampo = s.inCampo.mapNotNull { perId[it] },
             panchina = convocati.filter { it.giocatoreId !in s.inCampo && it.giocatoreId !in f.set.liberi },
             onCambio = { esce, entra -> vm.sostituzione(f.set, esce, entra); dialogo = null },
@@ -248,7 +254,7 @@ private fun Tabellone(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onCambio) { Text("Cambio ${s.sostituzioni}", color = chiaro) }
+                TextButton(onClick = onCambio) { Text("Cambi ${s.sostituzioni}/$CAMBI_PER_SET", color = chiaro) }
                 TextButton(onClick = onTimeout) { Text("T.O. ${s.timeoutNoi}–${s.timeoutLoro}", color = chiaro) }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -286,33 +292,107 @@ private fun Scelta(testo: String, selezionata: Boolean, modifier: Modifier, onCl
 
 @Composable
 private fun DialogoCambio(
+    stato: StatoSet,
     inCampo: List<ConvocatoInCampo>,
     panchina: List<ConvocatoInCampo>,
+    perId: Map<Long, ConvocatoInCampo>,
     onCambio: (esce: Long, entra: Long) -> Unit,
     onAnnulla: () -> Unit,
 ) {
     var esce by rememberSaveable { mutableStateOf<Long?>(null) }
-    val elenco = if (esce == null) inCampo else panchina
+    var daConfermare by rememberSaveable { mutableStateOf<Long?>(null) }
+    fun nome(id: Long) = perId[id]?.let { "${it.numero} ${it.cognome}" } ?: "?"
+    val fuori = esce
+    val irregolare = daConfermare
+
+    if (fuori != null && irregolare != null) {
+        val motivo = stato.irregolarita(fuori, irregolare)
+        AlertDialog(
+            onDismissRequest = { daConfermare = null },
+            title = { Text("Cambio non regolare") },
+            text = {
+                Text(
+                    "${motivo?.let { spiega(it, fuori, irregolare, ::nome) }.orEmpty()}\n\n" +
+                        "Registralo comunque se è un cambio eccezionale (per infortunio) o se nel vostro campionato " +
+                        "valgono regole diverse.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { onCambio(fuori, irregolare) }) { Text("Registra comunque") } },
+            dismissButton = { TextButton(onClick = { daConfermare = null }) { Text("Indietro") } },
+        )
+        return
+    }
+
+    val finiti = stato.sostituzioni >= CAMBI_PER_SET
     AlertDialog(
         onDismissRequest = onAnnulla,
-        title = { Text(if (esce == null) "Chi esce?" else "Chi entra?") },
+        title = { Text(if (fuori == null) "Chi esce?" else "Chi entra al posto di ${nome(fuori)}?") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (elenco.isEmpty()) Text("Nessun giocatore in panchina.")
-                elenco.forEach { g ->
-                    ListItem(
-                        modifier = Modifier.clickable {
-                            val fuori = esce
-                            if (fuori == null) esce = g.giocatoreId else onCambio(fuori, g.giocatoreId)
-                        },
-                        leadingContent = { NumeroMaglia(g.numero) },
-                        supportingContent = { Text(g.ruolo.etichetta) },
-                    ) { Text(g.cognome) }
+                Text(
+                    if (finiti) "Avete già fatto tutti i $CAMBI_PER_SET cambi del set." else "Cambi fatti: ${stato.sostituzioni} di $CAMBI_PER_SET.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (finiti) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (fuori == null) {
+                    inCampo.forEach { g ->
+                        val compagno = stato.compagno(g.giocatoreId)
+                        val rientrato = compagno != null && stato.scambi(g.giocatoreId, compagno) >= 2
+                        val nota = when {
+                            compagno == null -> null
+                            rientrato -> "cambio e rientro già fatti"
+                            else -> "può uscire solo per ${nome(compagno)}"
+                        }
+                        RigaCambio(g, nota, regolare = !rientrato) { esce = g.giocatoreId }
+                    }
+                } else {
+                    stato.compagno(fuori)?.let { c ->
+                        Text(
+                            if (stato.scambi(fuori, c) >= 2) "${nome(fuori)} ha già fatto cambio e rientro: può uscire solo per un cambio eccezionale."
+                            else "${nome(fuori)} può uscire solo per far rientrare ${nome(c)}.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                    if (panchina.isEmpty()) Text("Nessun giocatore in panchina.")
+                    // Prima chi può entrare secondo il regolamento.
+                    panchina.map { it to stato.irregolarita(fuori, it.giocatoreId) }
+                        .sortedBy { (_, motivo) -> motivo != null }
+                        .forEach { (g, motivo) ->
+                            val nota = when (motivo) {
+                                is Irregolarita.EntraSoloPer -> "può rientrare solo al posto di ${nome(motivo.compagno)}"
+                                is Irregolarita.GiaRientrato -> if (motivo.giocatore == g.giocatoreId) "cambio e rientro già fatti" else null
+                                else -> null
+                            }
+                            RigaCambio(g, nota, regolare = motivo == null) {
+                                if (motivo == null) onCambio(fuori, g.giocatoreId) else daConfermare = g.giocatoreId
+                            }
+                        }
                 }
             }
         },
         confirmButton = { TextButton(onClick = onAnnulla) { Text("Annulla") } },
+        dismissButton = { if (fuori != null) TextButton(onClick = { esce = null }) { Text("Indietro") } },
     )
+}
+
+@Composable
+private fun RigaCambio(g: ConvocatoInCampo, nota: String?, regolare: Boolean, onClick: () -> Unit) {
+    ListItem(
+        modifier = Modifier.clickable(onClick = onClick).alpha(if (regolare) 1f else 0.5f),
+        leadingContent = { NumeroMaglia(g.numero) },
+        supportingContent = {
+            Text(listOfNotNull(g.ruolo.etichetta, nota).joinToString(" · "))
+        },
+    ) { Text(g.cognome) }
+}
+
+private fun spiega(motivo: Irregolarita, esce: Long, entra: Long, nome: (Long) -> String) = when (motivo) {
+    Irregolarita.CambiFiniti -> "In questo set avete già fatto $CAMBI_PER_SET cambi."
+    is Irregolarita.EsceSoloPer -> "${nome(esce)} è entrato al posto di ${nome(motivo.compagno)}: può uscire solo per farlo rientrare."
+    is Irregolarita.EntraSoloPer -> "${nome(entra)} può rientrare solo al posto di ${nome(motivo.compagno)}."
+    is Irregolarita.GiaRientrato -> "${nome(motivo.giocatore)} e ${nome(motivo.compagno)} hanno già fatto cambio e rientro in questo set."
 }
 
 internal fun descrivi(e: Evento?, perId: Map<Long, ConvocatoInCampo>): String {

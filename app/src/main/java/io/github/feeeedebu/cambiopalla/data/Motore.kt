@@ -48,6 +48,19 @@ fun vincitoreSet(noi: Int, loro: Int, punti: Int): Squadra? = when {
 /** Rotazione in senso orario dopo un cambio palla vinto: chi era in zona 2 va a battere. */
 fun List<Long>.ruota(): List<Long> = drop(1) + first()
 
+/** Cambi consentiti in ogni set dal regolamento (quelli eccezionali, per infortunio, non contano). */
+const val CAMBI_PER_SET = 6
+
+sealed interface Irregolarita {
+    data object CambiFiniti : Irregolarita
+    /** Chi esce è legato a [compagno]: può uscire solo per farlo entrare. */
+    data class EsceSoloPer(val compagno: Long) : Irregolarita
+    /** Chi entra è legato a [compagno]: può entrare solo al suo posto. */
+    data class EntraSoloPer(val compagno: Long) : Irregolarita
+    /** [giocatore] e [compagno] hanno già fatto cambio e rientro in questo set. */
+    data class GiaRientrato(val giocatore: Long, val compagno: Long) : Irregolarita
+}
+
 /** Ruota di [volte] posizioni: negative vuol dire all'indietro. */
 fun List<Long>.ruota(volte: Int): List<Long> = Math.floorMod(volte, size).let { n -> drop(n) + take(n) }
 
@@ -59,7 +72,8 @@ data class StatoSet(
     val inCampo: List<Long>,
     /** Rotazioni fatte dall'inizio del set. */
     val rotazioni: Int,
-    val sostituzioni: Int,
+    /** Cambi fatti nel set, in ordine: (chi esce, chi entra). */
+    val cambi: List<Pair<Long, Long>>,
     val timeoutNoi: Int,
     val timeoutLoro: Int,
     /** Azioni dello scambio in corso (dall'ultimo punto). */
@@ -68,6 +82,37 @@ data class StatoSet(
     val vincitore: Squadra?,
 ) {
     val alServizio: Long? get() = if (battiamoNoi) inCampo[0] else null
+
+    val sostituzioni: Int get() = cambi.size
+
+    /** Con chi [giocatoreId] è legato dai cambi del set: il titolare e la sua riserva possono scambiarsi solo tra loro. */
+    fun compagno(giocatoreId: Long): Long? = cambi.firstNotNullOfOrNull { (esce, entra) ->
+        when (giocatoreId) {
+            esce -> entra
+            entra -> esce
+            else -> null
+        }
+    }
+
+    /** Quante volte [a] e [b] si sono dati il cambio nel set: a 2 hanno fatto cambio e rientro. */
+    fun scambi(a: Long, b: Long): Int = cambi.count { it == a to b || it == b to a }
+
+    /**
+     * Perché il cambio non rispetta il regolamento (al massimo [CAMBI_PER_SET] cambi; la riserva entra una volta sola,
+     * al posto di un titolare, e può uscire solo per far rientrare lui), oppure null se è regolare.
+     */
+    fun irregolarita(esce: Long, entra: Long): Irregolarita? {
+        val compagnoEsce = compagno(esce)
+        val compagnoEntra = compagno(entra)
+        return when {
+            sostituzioni >= CAMBI_PER_SET -> Irregolarita.CambiFiniti
+            compagnoEsce != null && scambi(esce, compagnoEsce) >= 2 -> Irregolarita.GiaRientrato(esce, compagnoEsce)
+            compagnoEntra != null && scambi(entra, compagnoEntra) >= 2 -> Irregolarita.GiaRientrato(entra, compagnoEntra)
+            compagnoEsce != null && compagnoEsce != entra -> Irregolarita.EsceSoloPer(compagnoEsce)
+            compagnoEntra != null && compagnoEntra != esce -> Irregolarita.EntraSoloPer(compagnoEntra)
+            else -> null
+        }
+    }
 
     /** Il fondamentale più probabile per il prossimo tocco, da proporre già selezionato. */
     val fondamentaleProposto: Fondamentale
@@ -87,7 +132,7 @@ data class StatoSet(
             battiamoNoi = set.battiamoNoi,
             inCampo = set.formazione,
             rotazioni = 0,
-            sostituzioni = 0,
+            cambi = emptyList(),
             timeoutNoi = 0,
             timeoutLoro = 0,
             scambio = emptyList(),
@@ -131,7 +176,7 @@ internal fun StatoSet.applica(e: Evento, puntiPerVincere: Int): StatoSet {
         e.tipo == TipoEvento.SOSTITUZIONE -> {
             val i = inCampo.indexOf(e.giocatoreId)
             if (i < 0 || e.entraId == null) this
-            else copy(inCampo = inCampo.toMutableList().also { it[i] = e.entraId }, sostituzioni = sostituzioni + 1)
+            else copy(inCampo = inCampo.toMutableList().also { it[i] = e.entraId }, cambi = cambi + (e.giocatoreId!! to e.entraId))
         }
         e.tipo == TipoEvento.TIMEOUT -> if (e.nostro == true) copy(timeoutNoi = timeoutNoi + 1) else copy(timeoutLoro = timeoutLoro + 1)
         e.tipo == TipoEvento.CORREZIONE -> {

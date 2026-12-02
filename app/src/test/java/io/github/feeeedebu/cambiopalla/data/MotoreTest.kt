@@ -123,4 +123,35 @@ class MotoreTest {
         assertEquals(listOf(0 to 1, 0 to 1, 1 to 1), passi.map { it.puntiNoi to it.puntiLoro })
         assertEquals(calcolaSet(set, eventi, 25), passi.last())
     }
+
+    private fun cambio(esce: Long, entra: Long) = Evento(setId = 1, tipo = TipoEvento.SOSTITUZIONE, giocatoreId = esce, entraId = entra)
+
+    @Test
+    fun `cambio e rientro seguono il regolamento`() {
+        val dopoUno = calcolaSet(set, listOf(cambio(3, 7)), 25)
+        assertEquals(7L, dopoUno.compagno(3))
+        assertEquals(3L, dopoUno.compagno(7))
+        // La riserva può uscire solo per far rientrare il titolare, il titolare rientra solo al suo posto.
+        assertNull(dopoUno.irregolarita(7, 3))
+        assertEquals(Irregolarita.EsceSoloPer(3), dopoUno.irregolarita(7, 8))
+        assertEquals(Irregolarita.EntraSoloPer(7), dopoUno.irregolarita(4, 3))
+        // Chi è già entrato non può entrare per un altro titolare.
+        assertNull(dopoUno.irregolarita(4, 8))
+
+        val rientrato = calcolaSet(set, listOf(cambio(3, 7), cambio(7, 3)), 25)
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L), rientrato.inCampo)
+        assertEquals(Irregolarita.GiaRientrato(3, 7), rientrato.irregolarita(3, 7))
+        assertEquals(Irregolarita.GiaRientrato(3, 7), rientrato.irregolarita(3, 8))
+        assertEquals(Irregolarita.GiaRientrato(7, 3), rientrato.irregolarita(4, 7))
+        assertEquals(2, rientrato.sostituzioni)
+    }
+
+    @Test
+    fun `dopo sei cambi non se ne possono fare altri`() {
+        val sei = listOf(cambio(1, 7), cambio(2, 8), cambio(3, 9), cambio(7, 1), cambio(8, 2), cambio(9, 3))
+        val s = calcolaSet(set, sei, 25)
+        assertEquals(CAMBI_PER_SET, s.sostituzioni)
+        assertEquals(Irregolarita.CambiFiniti, s.irregolarita(4, 11))
+        assertNull(calcolaSet(set, sei.dropLast(1), 25).irregolarita(4, 11))
+    }
 }
