@@ -23,7 +23,7 @@ fun Evento.punto(): Squadra? = when (tipo) {
     TipoEvento.AZIONE -> if (fondamentale != null && valutazione != null) esito(fondamentale, valutazione) else null
     TipoEvento.PUNTO_NOSTRO -> Squadra.NOI
     TipoEvento.PUNTO_AVVERSARIO -> Squadra.LORO
-    TipoEvento.SOSTITUZIONE, TipoEvento.TIMEOUT -> null
+    TipoEvento.SOSTITUZIONE, TipoEvento.TIMEOUT, TipoEvento.CORREZIONE -> null
 }
 
 /** Punti per vincere il set: si vince con almeno 2 punti di scarto. */
@@ -47,6 +47,9 @@ fun vincitoreSet(noi: Int, loro: Int, punti: Int): Squadra? = when {
 
 /** Rotazione in senso orario dopo un cambio palla vinto: chi era in zona 2 va a battere. */
 fun List<Long>.ruota(): List<Long> = drop(1) + first()
+
+/** Ruota di [volte] posizioni: negative vuol dire all'indietro. */
+fun List<Long>.ruota(volte: Int): List<Long> = Math.floorMod(volte, size).let { n -> drop(n) + take(n) }
 
 data class StatoSet(
     val puntiNoi: Int,
@@ -96,6 +99,10 @@ data class StatoSet(
 fun calcolaSet(set: SetPartita, eventi: List<Evento>, puntiPerVincere: Int): StatoSet =
     eventi.fold(StatoSet.iniziale(set)) { s, e -> s.applica(e, puntiPerVincere) }
 
+/** Lo stato dopo ciascun evento, nello stesso ordine: serve per mostrare il punteggio accanto a ogni azione. */
+fun cronologia(set: SetPartita, eventi: List<Evento>, puntiPerVincere: Int): List<StatoSet> =
+    eventi.runningFold(StatoSet.iniziale(set)) { s, e -> s.applica(e, puntiPerVincere) }.drop(1)
+
 internal fun StatoSet.applica(e: Evento, puntiPerVincere: Int): StatoSet {
     val punto = e.punto()
     return when {
@@ -127,6 +134,20 @@ internal fun StatoSet.applica(e: Evento, puntiPerVincere: Int): StatoSet {
             else copy(inCampo = inCampo.toMutableList().also { it[i] = e.entraId }, sostituzioni = sostituzioni + 1)
         }
         e.tipo == TipoEvento.TIMEOUT -> if (e.nostro == true) copy(timeoutNoi = timeoutNoi + 1) else copy(timeoutLoro = timeoutLoro + 1)
+        e.tipo == TipoEvento.CORREZIONE -> {
+            val noi = e.puntiNoi ?: puntiNoi
+            val loro = e.puntiLoro ?: puntiLoro
+            val giri = e.rotazioni ?: 0
+            copy(
+                puntiNoi = noi,
+                puntiLoro = loro,
+                battiamoNoi = e.nostro ?: battiamoNoi,
+                inCampo = inCampo.ruota(giri),
+                rotazioni = rotazioni + giri,
+                scambio = emptyList(),
+                vincitore = vincitoreSet(noi, loro, puntiPerVincere),
+            )
+        }
         else -> this
     }
 }

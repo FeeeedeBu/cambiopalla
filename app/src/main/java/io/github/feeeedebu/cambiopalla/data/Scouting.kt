@@ -96,6 +96,12 @@ enum class TipoEvento {
     /** Esce [Evento.giocatoreId], entra [Evento.entraId]. */
     SOSTITUZIONE,
     TIMEOUT,
+
+    /**
+     * Correzione a mano: porta il punteggio a [Evento.puntiNoi]–[Evento.puntiLoro], dà il servizio
+     * a chi indica [Evento.nostro] (true = battiamo noi) e ruota di [Evento.rotazioni] posizioni.
+     */
+    CORREZIONE,
 }
 
 /**
@@ -151,8 +157,13 @@ data class Evento(
     val valutazione: Valutazione? = null,
     /** Per le sostituzioni: chi entra. */
     val entraId: Long? = null,
-    /** Per i timeout: true se chiamato da noi. */
+    /** Per i timeout: true se chiamato da noi. Per le correzioni: true se dopo battiamo noi. */
     val nostro: Boolean? = null,
+    /** Per le correzioni: il punteggio giusto. */
+    val puntiNoi: Int? = null,
+    val puntiLoro: Int? = null,
+    /** Per le correzioni: posizioni da ruotare, positive come dopo un cambio palla, negative all'indietro. */
+    val rotazioni: Int? = null,
 )
 
 /** Un convocato con i dati che servono in campo. */
@@ -192,6 +203,12 @@ abstract class ScoutingDao {
 
     @Insert
     abstract suspend fun inserisciEvento(e: Evento): Long
+
+    @Update
+    abstract suspend fun aggiornaEvento(e: Evento)
+
+    @Query("SELECT * FROM set_partita WHERE id = :id")
+    abstract fun setPartita(id: Long): Flow<SetPartita?>
 
     @Query("SELECT * FROM evento WHERE setId = :setId ORDER BY id DESC LIMIT 1")
     abstract suspend fun ultimoEvento(setId: Long): Evento?

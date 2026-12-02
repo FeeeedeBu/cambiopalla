@@ -36,8 +36,8 @@ sealed interface FaseScouting {
     data object Caricamento : FaseScouting
     data object SenzaConvocati : FaseScouting
 
-    /** Formazione di partenza del set [numero]. */
-    data class Formazione(val numero: Int, val precedente: SetPartita?) : FaseScouting
+    /** Formazione di partenza del set [numero]; [giocati] sono i set già chiusi, da poter correggere. */
+    data class Formazione(val numero: Int, val precedente: SetPartita?, val giocati: List<SetPartita>) : FaseScouting
 
     data class Live(val set: SetPartita, val stato: StatoSet, val ultimo: Evento?, val setGiocati: List<SetPartita>) : FaseScouting
     data class Finita(val set: List<SetPartita>) : FaseScouting
@@ -78,7 +78,7 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
             }
             set.isNotEmpty() && comp.partitaFinita(vinti, persi) -> flowOf(FaseScouting.Finita(set))
             conv.isEmpty() -> flowOf(FaseScouting.SenzaConvocati)
-            else -> flowOf(FaseScouting.Formazione(set.size + 1, set.lastOrNull()))
+            else -> flowOf(FaseScouting.Formazione(set.size + 1, set.lastOrNull(), set))
         }
     }.onEach { if (it is FaseScouting.Formazione) preparaFormazione(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FaseScouting.Caricamento)

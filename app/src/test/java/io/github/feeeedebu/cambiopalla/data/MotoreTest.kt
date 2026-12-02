@@ -94,4 +94,33 @@ class MotoreTest {
         assertTrue(fissi.partitaFinita(2, 2))
         assertEquals(25, fissi.puntiDelSet(4))
     }
+
+    @Test
+    fun `la correzione porta punteggio, servizio e rotazione ai valori indicati`() {
+        val correzione = Evento(setId = 1, tipo = TipoEvento.CORREZIONE, puntiNoi = 12, puntiLoro = 10, nostro = true, rotazioni = 2)
+        val s = calcolaSet(set, listOf(puntoLoro, correzione), 25)
+        assertEquals(12, s.puntiNoi)
+        assertEquals(10, s.puntiLoro)
+        assertTrue(s.battiamoNoi)
+        assertEquals(listOf(3L, 4L, 5L, 6L, 1L, 2L), s.inCampo)
+        assertNull(s.vincitore)
+
+        // All'indietro di una posizione; e una correzione che chiude il set lo fa vincere.
+        val indietro = calcolaSet(set, listOf(correzione.copy(puntiNoi = 25, rotazioni = -1)), 25)
+        assertEquals(listOf(6L, 1L, 2L, 3L, 4L, 5L), indietro.inCampo)
+        assertEquals(Squadra.NOI, indietro.vincitore)
+
+        // Dopo la correzione il gioco riprende normalmente: break point, nessuna rotazione.
+        val dopo = calcolaSet(set, listOf(correzione, puntoNostro), 25)
+        assertEquals(13, dopo.puntiNoi)
+        assertEquals(listOf(3L, 4L, 5L, 6L, 1L, 2L), dopo.inCampo)
+    }
+
+    @Test
+    fun `la cronologia da lo stato dopo ogni evento`() {
+        val eventi = listOf(puntoLoro, azione(5, Fondamentale.RICEZIONE, Valutazione.POSITIVA), puntoNostro)
+        val passi = cronologia(set, eventi, 25)
+        assertEquals(listOf(0 to 1, 0 to 1, 1 to 1), passi.map { it.puntiNoi to it.puntiLoro })
+        assertEquals(calcolaSet(set, eventi, 25), passi.last())
+    }
 }
