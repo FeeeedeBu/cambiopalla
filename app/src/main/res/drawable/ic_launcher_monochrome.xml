@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Variante a un solo colore per le icone a tema (Android 13+): il sistema usa solo l'opacità,
+     quindi il pallone diventa un contorno con le cuciture invece di un cerchio pieno. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.9"
+        android:scaleY="0.9">
+
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M27.7,44.4A28,28 0,0 1,80.3 44.4"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="5" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M82.6,50.6L85.6,40L73.6,44.8Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round"
+            android:strokeWidth="1.5" />
+        <group
+            android:pivotX="54"
+            android:pivotY="54"
+            android:rotation="180">
+            <path
+                android:fillColor="#00000000"
+                android:pathData="M27.7,44.4A28,28 0,0 1,80.3 44.4"
+                android:strokeColor="#FFFFFF"
+                android:strokeLineCap="round"
+                android:strokeWidth="5" />
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M82.6,50.6L85.6,40L73.6,44.8Z"
+                android:strokeColor="#FFFFFF"
+                android:strokeLineJoin="round"
+                android:strokeWidth="1.5" />
+        </group>
+
+        <group
+            android:pivotX="54"
+            android:pivotY="54"
+            android:scaleX="0.85"
+            android:scaleY="0.85">
+            <path
+                android:fillColor="#00000000"
+                android:pathData="M54,35.6a18.4,18.4 0,1 1,0 36.8a18.4,18.4 0,1 1,0 -36.8z"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="3.2" />
+            <clip-path android:pathData="M54,34a20,20 0,1 1,0 40a20,20 0,1 1,0 -40z" />
+            <group>
+                <path
+                    android:fillColor="#00000000"
+                    android:pathData="M54,54C50,46 44,40 36,38M58.5,47C55,40 49,35 42,33.5"
+                    android:strokeColor="#FFFFFF"
+                    android:strokeLineCap="round"
+                    android:strokeWidth="2.6" />
+            </group>
+            <group
+                android:pivotX="54"
+                android:pivotY="54"
+                android:rotation="120">
+                <path
+                    android:fillColor="#00000000"
+                    android:pathData="M54,54C50,46 44,40 36,38M58.5,47C55,40 49,35 42,33.5"
+                    android:strokeColor="#FFFFFF"
+                    android:strokeLineCap="round"
+                    android:strokeWidth="2.6" />
+            </group>
+            <group
+                android:pivotX="54"
+                android:pivotY="54"
+                android:rotation="240">
+                <path
+                    android:fillColor="#00000000"
+                    android:pathData="M54,54C50,46 44,40 36,38M58.5,47C55,40 49,35 42,33.5"
+                    android:strokeColor="#FFFFFF"
+                    android:strokeLineCap="round"
+                    android:strokeWidth="2.6" />
+            </group>
+        </group>
+    </group>
+</vector>
