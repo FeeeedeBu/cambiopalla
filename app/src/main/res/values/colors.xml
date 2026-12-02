@@ -1,3 +1,5 @@
 <resources>
-    <color name="ic_launcher_background">#0B4F9C</color>
+    <!-- Lilla della grafica Giovanile: sfondo dell'icona adattiva e della finestra all'avvio. -->
+    <color name="ic_launcher_background">#E4DEFF</color>
+    <color name="sfondo_finestra">#F7F5FF</color>
 </resources>

@@ -233,7 +233,7 @@ private fun Formazione(
 internal fun Rete() {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Text("RETE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        HorizontalDivider(thickness = 3.dp, color = MaterialTheme.colorScheme.outline)
+        HorizontalDivider(thickness = 3.dp, color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -250,7 +250,7 @@ internal fun Casella(
     onClick: () -> Unit,
 ) {
     val colore = when {
-        selezionata -> MaterialTheme.colorScheme.primary
+        selezionata -> MaterialTheme.colorScheme.tertiary
         evidenziata -> MaterialTheme.colorScheme.primaryContainer
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
@@ -258,7 +258,7 @@ internal fun Casella(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
         color = colore,
-        contentColor = if (selezionata) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        contentColor = if (selezionata) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface,
         modifier = modifier.height(altezza.dp),
     ) {
         Column(
