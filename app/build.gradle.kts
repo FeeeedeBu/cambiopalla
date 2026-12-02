@@ -17,7 +17,12 @@ val releaseStoreFile = signingValue("CP_KEYSTORE_FILE", "storeFile")
 
 android {
     namespace = "io.github.feeeedebu.cambiopalla"
-    compileSdk = 37
+    // Le librerie Compose attuali richiedono l'SDK 37.1 o successivo.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.feeeedebu.cambiopalla"
