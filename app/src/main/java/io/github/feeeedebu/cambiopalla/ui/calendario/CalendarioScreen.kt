@@ -175,7 +175,11 @@ private fun RigaPartita(v: VocePartita, mostraCompetizione: Boolean, onClick: ()
         add(v.fase)
         p.giornata?.let { add("G$it") }
         add(if (p.inCasa) "In casa" else "In trasferta")
-        if (v.convocati > 0) add("${v.convocati} convocati")
+        when {
+            p.stato == StatoPartita.IN_CORSO -> add("In corso, set ${v.setVinti}–${v.setPersi}")
+            v.setVinti + v.setPersi > 0 -> add(if (v.setVinti > v.setPersi) "Vinta ${v.setVinti}–${v.setPersi}" else "Persa ${v.setVinti}–${v.setPersi}")
+            v.convocati > 0 -> add("${v.convocati} convocati")
+        }
     }.joinToString(" · ")
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),

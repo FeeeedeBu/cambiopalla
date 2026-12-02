@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.feeeedebu.cambiopalla.data.nomeStagioneSuggerito
 import io.github.feeeedebu.cambiopalla.ui.comuni.DialogoNomeStagione
+import io.github.feeeedebu.cambiopalla.data.StatoPartita
 import io.github.feeeedebu.cambiopalla.ui.comuni.dataOraBreve
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
 
@@ -43,6 +44,7 @@ fun HomeScreen(
     onApriStagioni: () -> Unit,
     onApriRosa: (stagioneId: Long) -> Unit,
     onApriCalendario: (stagioneId: Long) -> Unit,
+    onScouting: (stagioneId: Long, partitaId: Long) -> Unit,
     vm: HomeViewModel = viewModel { HomeViewModel(database()) },
 ) {
     val stato by vm.stato.collectAsStateWithLifecycle()
@@ -52,7 +54,7 @@ fun HomeScreen(
                 CircularProgressIndicator()
             }
             HomeStato.NessunaStagione -> PrimaStagione(padding, onCrea = vm::creaStagione)
-            is HomeStato.ConStagione -> Riepilogo(s, padding, onApriStagioni, onApriRosa, onApriCalendario)
+            is HomeStato.ConStagione -> Riepilogo(s, padding, onApriStagioni, onApriRosa, onApriCalendario, onScouting)
         }
     }
 }
@@ -93,6 +95,7 @@ private fun Riepilogo(
     onApriStagioni: () -> Unit,
     onApriRosa: (Long) -> Unit,
     onApriCalendario: (Long) -> Unit,
+    onScouting: (Long, Long) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -138,8 +141,12 @@ private fun Riepilogo(
             onClick = { onApriCalendario(s.stagione.id) },
         )
         Spacer(Modifier.height(8.dp))
-        Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text("Inizia scouting")
+        Button(
+            onClick = { prossima?.let { onScouting(s.stagione.id, it.partita.id) } },
+            enabled = prossima != null,
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) {
+            Text(if (prossima?.partita?.stato == StatoPartita.IN_CORSO) "Riprendi scouting" else "Inizia scouting")
         }
     }
 }
