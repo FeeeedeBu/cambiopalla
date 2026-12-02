@@ -1,0 +1,150 @@
+package io.github.feeeedebu.cambiopalla.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.feeeedebu.cambiopalla.data.nomeStagioneSuggerito
+import io.github.feeeedebu.cambiopalla.ui.comuni.DialogoNomeStagione
+import io.github.feeeedebu.cambiopalla.ui.comuni.database
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    onApriStagioni: () -> Unit,
+    onApriRosa: (stagioneId: Long) -> Unit,
+    vm: HomeViewModel = viewModel { HomeViewModel(database()) },
+) {
+    val stato by vm.stato.collectAsStateWithLifecycle()
+    Scaffold(topBar = { TopAppBar(title = { Text("Cambio Palla") }) }) { padding ->
+        when (val s = stato) {
+            HomeStato.Caricamento -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
+                CircularProgressIndicator()
+            }
+            HomeStato.NessunaStagione -> PrimaStagione(padding, onCrea = vm::creaStagione)
+            is HomeStato.ConStagione -> Riepilogo(s, padding, onApriStagioni, onApriRosa)
+        }
+    }
+}
+
+@Composable
+private fun PrimaStagione(padding: PaddingValues, onCrea: (String) -> Unit) {
+    var dialogo by rememberSaveable { mutableStateOf(false) }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("Benvenuto!", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            "Per iniziare crea la stagione, poi inserisci la rosa della squadra.",
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        Button(onClick = { dialogo = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            Text("Crea la stagione")
+        }
+    }
+    if (dialogo) {
+        DialogoNomeStagione(
+            titolo = "Nuova stagione",
+            nomeIniziale = nomeStagioneSuggerito(),
+            conferma = "Crea",
+            onConferma = { onCrea(it); dialogo = false },
+            onAnnulla = { dialogo = false },
+        )
+    }
+}
+
+@Composable
+private fun Riepilogo(
+    s: HomeStato.ConStagione,
+    padding: PaddingValues,
+    onApriStagioni: () -> Unit,
+    onApriRosa: (Long) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(padding)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Scheda(
+            etichetta = "Stagione",
+            titolo = s.stagione.nome,
+            dettaglio = "Tocca per cambiare o crearne una nuova",
+            onClick = onApriStagioni,
+        )
+        Scheda(
+            etichetta = "Rosa",
+            titolo = if (s.giocatori == 0) "Nessun giocatore" else "${s.giocatori} giocatori",
+            dettaglio = when {
+                s.giocatori == 0 -> "Tocca per inserire i giocatori"
+                else -> buildList {
+                    add(if (s.liberi == 1) "1 libero" else "${s.liberi} liberi")
+                    if (s.infortunati > 0) add("${s.infortunati} in infortunio")
+                }.joinToString(" · ")
+            },
+            onClick = { onApriRosa(s.stagione.id) },
+        )
+        Scheda(
+            etichetta = "Calendario e partite",
+            titolo = "In arrivo",
+            dettaglio = "Competizioni, partite e convocazioni",
+            onClick = null,
+        )
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            Text("Inizia scouting")
+        }
+    }
+}
+
+@Composable
+private fun Scheda(etichetta: String, titolo: String, dettaglio: String, onClick: (() -> Unit)?) {
+    val contenuto: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(etichetta, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(titolo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(dettaglio, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    if (onClick != null) {
+        Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) { contenuto() }
+    } else {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        ) { contenuto() }
+    }
+}

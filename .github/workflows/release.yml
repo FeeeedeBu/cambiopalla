@@ -45,6 +45,8 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
         run: |
           export VERSION_NAME="${VERSION_NAME#v}"
+          # Toglie spazi e a capo finiti per errore nel segreto dell'alias.
+          export CP_KEY_ALIAS="$(printf '%s' "$CP_KEY_ALIAS" | tr -d '[:space:]')"
           ./gradlew assembleRelease
           APK=app/build/outputs/apk/release/app-release.apk
           if [ ! -f "$APK" ]; then
