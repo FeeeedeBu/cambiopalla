@@ -60,6 +60,7 @@ fun ScoutingScreen(
     onIndietro: () -> Unit,
     onApriConvocati: () -> Unit,
     onApriReport: () -> Unit,
+    onApriAzioni: (setId: Long) -> Unit,
     vm: ScoutingViewModel = viewModel(key = "scouting-$partitaId") { ScoutingViewModel(database(), partitaId) },
 ) {
     val fase by vm.fase.collectAsStateWithLifecycle()
@@ -77,9 +78,11 @@ fun ScoutingScreen(
                 onApriConvocati,
             )
         }
-        is FaseScouting.Formazione -> Formazione(vm, f, convocati, perId, onIndietro, onApriReport)
-        is FaseScouting.Live -> Live(vm, f, convocati, perId, onIndietro)
-        is FaseScouting.Finita -> Pagina("Partita finita", onIndietro) { padding -> Risultato(padding, vm.avversario, f.set, onIndietro, onApriReport) }
+        is FaseScouting.Formazione -> Formazione(vm, f, convocati, perId, onIndietro, onApriReport, onApriAzioni)
+        is FaseScouting.Live -> Live(vm, f, convocati, perId, onIndietro, onApriAzioni)
+        is FaseScouting.Finita -> Pagina("Partita finita", onIndietro) { padding ->
+            Risultato(padding, vm.avversario, f.set, onIndietro, onApriReport, onApriAzioni)
+        }
     }
 }
 
@@ -129,6 +132,7 @@ private fun Formazione(
     perId: Map<Long, ConvocatoInCampo>,
     onIndietro: () -> Unit,
     onApriReport: () -> Unit,
+    onApriAzioni: (setId: Long) -> Unit,
 ) {
     var zonaDaScegliere by rememberSaveable { mutableStateOf<Int?>(null) }
 
@@ -153,6 +157,13 @@ private fun Formazione(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // I set già giocati, con il punteggio e la possibilità di correggerli.
+            f.giocati.forEach { p ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Set ${p.numero}   ${p.puntiNoi} – ${p.puntiLoro}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { onApriAzioni(p.id) }) { Text("Correggi") }
+                }
+            }
             Rete()
             listOf(ZONE_AVANTI, ZONE_DIETRO).forEach { riga ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -265,7 +276,14 @@ internal fun Casella(
 // --- Fine partita ---
 
 @Composable
-private fun Risultato(padding: PaddingValues, avversario: String, set: List<SetPartita>, onIndietro: () -> Unit, onApriReport: () -> Unit) {
+private fun Risultato(
+    padding: PaddingValues,
+    avversario: String,
+    set: List<SetPartita>,
+    onIndietro: () -> Unit,
+    onApriReport: () -> Unit,
+    onApriAzioni: (setId: Long) -> Unit,
+) {
     val (vinti, persi) = set.risultato()
     Column(
         Modifier.fillMaxSize().padding(padding).padding(24.dp),
@@ -276,7 +294,10 @@ private fun Risultato(padding: PaddingValues, avversario: String, set: List<SetP
         Text("$vinti – $persi", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
         Text("contro $avversario", color = MaterialTheme.colorScheme.onSurfaceVariant)
         set.filter { it.concluso }.forEach {
-            Text("Set ${it.numero}   ${it.puntiNoi} – ${it.puntiLoro}", style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Set ${it.numero}   ${it.puntiNoi} – ${it.puntiLoro}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onApriAzioni(it.id) }) { Text("Correggi") }
+            }
         }
         Button(onClick = onApriReport, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Report e condivisione PDF") }
         TextButton(onClick = onIndietro, modifier = Modifier.fillMaxWidth()) { Text("Fatto") }

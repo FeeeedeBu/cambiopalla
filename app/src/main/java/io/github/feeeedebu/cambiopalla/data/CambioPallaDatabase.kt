@@ -1,6 +1,7 @@
 package io.github.feeeedebu.cambiopalla.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -24,6 +25,10 @@ import androidx.room.RoomDatabase
     ],
     version = CambioPallaDatabase.VERSIONE,
     exportSchema = true,
+    autoMigrations = [
+        // 2: correzioni del punteggio (colonne puntiNoi, puntiLoro, rotazioni in evento).
+        AutoMigration(from = 1, to = 2),
+    ],
 )
 abstract class CambioPallaDatabase : RoomDatabase() {
     abstract fun stagioni(): StagioneDao
@@ -34,7 +39,7 @@ abstract class CambioPallaDatabase : RoomDatabase() {
 
     companion object {
         /** Versione dello schema: va aumentata (con una migrazione) a ogni modifica. */
-        const val VERSIONE = 1
+        const val VERSIONE = 2
 
         fun crea(context: Context): CambioPallaDatabase =
             Room.databaseBuilder(context, CambioPallaDatabase::class.java, NOME_DATABASE).build()

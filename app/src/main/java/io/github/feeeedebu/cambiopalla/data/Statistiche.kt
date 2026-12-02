@@ -92,7 +92,7 @@ data class AnalisiPartita(
 /** Etichetta della rotazione: P + zona del palleggiatore; se non è chiaro chi alza, R + rotazioni dall'inizio. */
 fun etichettaRotazione(stato: StatoSet, ruoli: Map<Long, Ruolo>): String {
     val palleggiatori = stato.inCampo.withIndex().filter { ruoli[it.value] == Ruolo.PALLEGGIATORE }
-    return if (palleggiatori.size == 1) "P${palleggiatori.single().index + 1}" else "R${stato.rotazioni % 6 + 1}"
+    return if (palleggiatori.size == 1) "P${palleggiatori.single().index + 1}" else "R${Math.floorMod(stato.rotazioni, 6) + 1}"
 }
 
 fun analizzaPartita(

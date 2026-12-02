@@ -14,6 +14,7 @@ import io.github.feeeedebu.cambiopalla.ui.calendario.PartitaScreen
 import io.github.feeeedebu.cambiopalla.ui.convocazioni.ConvocazioniScreen
 import io.github.feeeedebu.cambiopalla.ui.home.HomeScreen
 import io.github.feeeedebu.cambiopalla.ui.report.ReportScreen
+import io.github.feeeedebu.cambiopalla.ui.scouting.AzioniScreen
 import io.github.feeeedebu.cambiopalla.ui.scouting.ScoutingScreen
 import io.github.feeeedebu.cambiopalla.ui.rosa.GiocatoreScreen
 import io.github.feeeedebu.cambiopalla.ui.rosa.RosaScreen
@@ -32,6 +33,7 @@ private object Rotte {
     const val CONVOCAZIONI = "convocazioni/{stagioneId}/{partitaId}"
     const val SCOUTING = "scouting/{stagioneId}/{partitaId}"
     const val REPORT = "report/{partitaId}"
+    const val AZIONI = "azioni/{partitaId}/{setId}"
 
     fun rosa(stagioneId: Long) = "rosa/$stagioneId"
 
@@ -46,6 +48,7 @@ private object Rotte {
     fun convocazioni(stagioneId: Long, partitaId: Long) = "convocazioni/$stagioneId/$partitaId"
     fun scouting(stagioneId: Long, partitaId: Long) = "scouting/$stagioneId/$partitaId"
     fun report(partitaId: Long) = "report/$partitaId"
+    fun azioni(partitaId: Long, setId: Long) = "azioni/$partitaId/$setId"
 }
 
 @Composable
@@ -144,6 +147,14 @@ fun CambioPallaNavHost() {
                 onIndietro = { nav.popBackStack() },
                 onApriConvocati = { nav.navigate(Rotte.convocazioni(stagioneId, partitaId)) },
                 onApriReport = { nav.navigate(Rotte.report(partitaId)) },
+                onApriAzioni = { setId -> nav.navigate(Rotte.azioni(partitaId, setId)) },
+            )
+        }
+        composable(Rotte.AZIONI, arguments = listOf(argId("partitaId"), argId("setId"))) { voce ->
+            AzioniScreen(
+                partitaId = voce.arguments!!.getLong("partitaId"),
+                setId = voce.arguments!!.getLong("setId"),
+                onIndietro = { nav.popBackStack() },
             )
         }
         composable(Rotte.REPORT, arguments = listOf(argId("partitaId"))) { voce ->

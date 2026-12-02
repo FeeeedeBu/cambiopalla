@@ -2,13 +2,14 @@
 
 App Android per lo scouting delle partite di pallavolo della propria squadra: si registrano le azioni in diretta dal telefono (giocatore → fondamentale → valutazione) e a fine set e fine gara si ottengono report in PDF da condividere su WhatsApp o qualsiasi altra app.
 
-> Prima versione in arrivo: le funzioni qui sotto ci sono già, i report di girone, giocatore e stagione arriveranno dopo.
+> Le funzioni qui sotto ci sono già; i report di girone, giocatore e stagione arriveranno dopo.
 
 ## Funzioni principali
 
 - Rosa della stagione, con numeri di maglia scelti partita per partita
 - Stagioni, competizioni, gironi e amichevoli
 - Scouting live di battuta, ricezione, attacco, muro, difesa e alzata, con punteggio e rotazioni automatici
+- Correzioni anche a partita finita: si modifica o elimina qualsiasi azione e si allinea il punteggio al referto
 - Report di fine gara (e tra un set e l'altro): tabellino per giocatore, side-out, break-point, resa per rotazione
 - Condivisione dei PDF con il menu Condividi di Android
 - Funziona senza rete: i dati restano sul telefono

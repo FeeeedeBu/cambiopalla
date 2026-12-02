@@ -58,6 +58,7 @@ internal fun Live(
     convocati: List<ConvocatoInCampo>,
     perId: Map<Long, ConvocatoInCampo>,
     onIndietro: () -> Unit,
+    onApriAzioni: (setId: Long) -> Unit,
 ) {
     val s = f.stato
     val giocatore = vm.giocatoreScelto ?: s.giocatoreProposto
@@ -163,13 +164,18 @@ internal fun Live(
                 }
             }
 
-            Text(
-                if (f.ultimo == null) "Tocca un giocatore, poi la valutazione." else "Ultima: " + descrivi(f.ultimo, perId),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (f.ultimo == null) "Tocca un giocatore, poi la valutazione." else "Ultima: " + descrivi(f.ultimo, perId),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                // Correzioni: modificare un'azione passata o allineare il punteggio al referto.
+                TextButton(onClick = { onApriAzioni(f.set.id) }) { Text("Azioni e correzioni") }
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 OutlinedButton(onClick = { vm.annulla(f.set) }, enabled = f.ultimo != null, modifier = Modifier.weight(1f).height(52.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
@@ -309,7 +315,7 @@ private fun DialogoCambio(
     )
 }
 
-private fun descrivi(e: Evento?, perId: Map<Long, ConvocatoInCampo>): String {
+internal fun descrivi(e: Evento?, perId: Map<Long, ConvocatoInCampo>): String {
     fun nome(id: Long?) = id?.let { perId[it] }?.let { "${it.numero} ${it.cognome}" } ?: "?"
     return when (e?.tipo) {
         null -> "nessuna azione nel set"
@@ -322,5 +328,9 @@ private fun descrivi(e: Evento?, perId: Map<Long, ConvocatoInCampo>): String {
         TipoEvento.PUNTO_AVVERSARIO -> "punto avversario"
         TipoEvento.SOSTITUZIONE -> "cambio, esce ${nome(e.giocatoreId)}, entra ${nome(e.entraId)}"
         TipoEvento.TIMEOUT -> if (e.nostro == true) "timeout nostro" else "timeout avversario"
+        TipoEvento.CORREZIONE -> "correzione: ${e.puntiNoi}–${e.puntiLoro}, " + (if (e.nostro == true) "battiamo noi" else "battono loro") +
+            (e.rotazioni ?: 0).let { giri ->
+                if (giri == 0) "" else ", ruotato di ${kotlin.math.abs(giri)} " + if (giri > 0) "avanti" else "indietro"
+            }
     }
 }
