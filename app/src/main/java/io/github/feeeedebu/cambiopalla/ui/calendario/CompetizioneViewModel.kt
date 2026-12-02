@@ -25,6 +25,8 @@ data class ModuloCompetizione(
     val setFissi: String = "4",
     val puntiSet: String = "25",
     val puntiTieBreak: String = "15",
+    val maxConvocati: String = "14",
+    val maxLiberi: String = "2",
     val fasi: List<RigaFase> = emptyList(),
 ) {
     val valido: Boolean
@@ -32,6 +34,8 @@ data class ModuloCompetizione(
             fasi.isNotEmpty() && fasi.all { it.nome.isNotBlank() } &&
             (puntiSet.toIntOrNull() ?: 0) > 0 &&
             (puntiTieBreak.toIntOrNull() ?: 0) > 0 &&
+            (maxConvocati.toIntOrNull() ?: 0) in 6..99 &&
+            (maxLiberi.toIntOrNull() ?: -1) in 0..(maxConvocati.toIntOrNull() ?: 0) &&
             (formato != Formato.SET_FISSI || (setFissi.toIntOrNull() ?: 0) in 1..9)
 }
 
@@ -81,6 +85,8 @@ class CompetizioneViewModel(
                         setFissi = c.setFissi.toString(),
                         puntiSet = c.puntiSet.toString(),
                         puntiTieBreak = c.puntiTieBreak.toString(),
+                        maxConvocati = c.maxConvocati.toString(),
+                        maxLiberi = c.maxLiberi.toString(),
                         fasi = cf.fasiOrdinate.map { RigaFase(prossimaChiave++, it.id, it.nome) },
                     )
                     partite = db.calendario().partiteNellaCompetizione(c.id)
@@ -131,6 +137,8 @@ class CompetizioneViewModel(
             setFissi = m.setFissi.toIntOrNull() ?: 4,
             puntiSet = m.puntiSet.toInt(),
             puntiTieBreak = m.puntiTieBreak.toInt(),
+            maxConvocati = m.maxConvocati.toInt(),
+            maxLiberi = m.maxLiberi.toInt(),
         )
         viewModelScope.launch {
             try {

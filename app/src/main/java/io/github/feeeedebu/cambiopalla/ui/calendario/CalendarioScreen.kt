@@ -175,6 +175,7 @@ private fun RigaPartita(v: VocePartita, mostraCompetizione: Boolean, onClick: ()
         add(v.fase)
         p.giornata?.let { add("G$it") }
         add(if (p.inCasa) "In casa" else "In trasferta")
+        if (v.convocati > 0) add("${v.convocati} convocati")
     }.joinToString(" · ")
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),

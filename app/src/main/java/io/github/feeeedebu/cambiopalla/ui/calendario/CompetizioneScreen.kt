@@ -149,6 +149,18 @@ fun CompetizioneScreen(
                 )
             }
 
+            Sezione("Convocati") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CampoNumero("Massimo", m.maxConvocati, Modifier.weight(1f)) { v -> vm.aggiorna { copy(maxConvocati = v) } }
+                    CampoNumero("Di cui liberi", m.maxLiberi, Modifier.weight(1f)) { v -> vm.aggiorna { copy(maxLiberi = v) } }
+                }
+                Text(
+                    "Limiti del regolamento, controllati quando prepari la lista per una partita.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
             Sezione("Fasi o gironi") {
                 m.fasi.forEach { riga ->
                     key(riga.chiave) {

@@ -92,7 +92,8 @@ abstract class CalendarioDao {
 
     @Query(
         """
-        SELECT p.*, a.nome AS avversario, f.nome AS fase, c.id AS competizioneId, c.nome AS competizione, c.tipo AS tipo
+        SELECT p.*, a.nome AS avversario, f.nome AS fase, c.id AS competizioneId, c.nome AS competizione, c.tipo AS tipo,
+            (SELECT COUNT(*) FROM convocazione cv WHERE cv.partitaId = p.id) AS convocati
         FROM partita p
         JOIN fase f ON f.id = p.faseId
         JOIN competizione c ON c.id = f.competizioneId
@@ -105,6 +106,9 @@ abstract class CalendarioDao {
 
     @Query("SELECT * FROM partita WHERE id = :id")
     abstract suspend fun partita(id: Long): Partita?
+
+    @Query("SELECT c.* FROM competizione c JOIN fase f ON f.competizioneId = c.id JOIN partita p ON p.faseId = f.id WHERE p.id = :partitaId")
+    abstract suspend fun competizioneDellaPartita(partitaId: Long): Competizione?
 
     @Query("SELECT competizioneId FROM fase WHERE id = :faseId")
     abstract suspend fun competizioneDellaFase(faseId: Long): Long?
