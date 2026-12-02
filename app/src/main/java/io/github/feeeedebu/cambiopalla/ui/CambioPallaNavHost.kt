@@ -12,6 +12,7 @@ import io.github.feeeedebu.cambiopalla.ui.calendario.CompetizioniScreen
 import io.github.feeeedebu.cambiopalla.ui.calendario.PartitaScreen
 import io.github.feeeedebu.cambiopalla.ui.convocazioni.ConvocazioniScreen
 import io.github.feeeedebu.cambiopalla.ui.home.HomeScreen
+import io.github.feeeedebu.cambiopalla.ui.report.ReportScreen
 import io.github.feeeedebu.cambiopalla.ui.scouting.ScoutingScreen
 import io.github.feeeedebu.cambiopalla.ui.rosa.GiocatoreScreen
 import io.github.feeeedebu.cambiopalla.ui.rosa.RosaScreen
@@ -28,6 +29,7 @@ private object Rotte {
     const val PARTITA = "partita/{stagioneId}/{partitaId}"
     const val CONVOCAZIONI = "convocazioni/{stagioneId}/{partitaId}"
     const val SCOUTING = "scouting/{stagioneId}/{partitaId}"
+    const val REPORT = "report/{partitaId}"
 
     fun rosa(stagioneId: Long) = "rosa/$stagioneId"
 
@@ -41,6 +43,7 @@ private object Rotte {
     fun partita(stagioneId: Long, partitaId: Long) = "partita/$stagioneId/$partitaId"
     fun convocazioni(stagioneId: Long, partitaId: Long) = "convocazioni/$stagioneId/$partitaId"
     fun scouting(stagioneId: Long, partitaId: Long) = "scouting/$stagioneId/$partitaId"
+    fun report(partitaId: Long) = "report/$partitaId"
 }
 
 @Composable
@@ -134,7 +137,11 @@ fun CambioPallaNavHost() {
                 partitaId = partitaId,
                 onIndietro = { nav.popBackStack() },
                 onApriConvocati = { nav.navigate(Rotte.convocazioni(stagioneId, partitaId)) },
+                onApriReport = { nav.navigate(Rotte.report(partitaId)) },
             )
+        }
+        composable(Rotte.REPORT, arguments = listOf(argId("partitaId"))) { voce ->
+            ReportScreen(partitaId = voce.arguments!!.getLong("partitaId"), onIndietro = { nav.popBackStack() })
         }
     }
 }

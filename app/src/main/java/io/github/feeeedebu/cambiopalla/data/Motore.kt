@@ -96,7 +96,7 @@ data class StatoSet(
 fun calcolaSet(set: SetPartita, eventi: List<Evento>, puntiPerVincere: Int): StatoSet =
     eventi.fold(StatoSet.iniziale(set)) { s, e -> s.applica(e, puntiPerVincere) }
 
-private fun StatoSet.applica(e: Evento, puntiPerVincere: Int): StatoSet {
+internal fun StatoSet.applica(e: Evento, puntiPerVincere: Int): StatoSet {
     val punto = e.punto()
     return when {
         punto == Squadra.NOI -> {

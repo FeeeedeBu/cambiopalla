@@ -1,0 +1,137 @@
+package io.github.feeeedebu.cambiopalla.data
+
+/*
+ * Statistiche ricavate dagli eventi: niente viene salvato già calcolato, così correggere
+ * o annullare un evento aggiorna anche i report. Gli indicatori sono quelli dell'analisi funzionale.
+ */
+
+/** Quante volte è stato dato ciascun simbolo per un fondamentale. */
+data class Conteggio(val perSimbolo: Map<Valutazione, Int> = emptyMap()) {
+    val totale: Int get() = perSimbolo.values.sum()
+    operator fun get(v: Valutazione): Int = perSimbolo[v] ?: 0
+    fun piu(v: Valutazione) = Conteggio(perSimbolo + (v to get(v) + 1))
+    operator fun plus(altro: Conteggio) =
+        Conteggio(Valutazione.entries.associateWith { get(it) + altro[it] }.filterValues { it > 0 })
+
+    private fun quota(n: Int): Double? = if (totale == 0) null else n.toDouble() / totale
+
+    /** (# e +) sul totale: qualità generale del fondamentale. */
+    val positivita: Double? get() = quota(get(Valutazione.PERFETTA) + get(Valutazione.POSITIVA))
+
+    /** # sul totale: per la ricezione è la "perfetta". */
+    val perfetta: Double? get() = quota(get(Valutazione.PERFETTA))
+
+    /** Efficienza d'attacco: (# − = − /) sul totale, murate comprese. */
+    val efficienzaAttacco: Double? get() = quota(get(Valutazione.PERFETTA) - get(Valutazione.ERRORE) - get(Valutazione.SCARSA))
+
+    /** Efficienza in battuta: (# + + − =) sul totale. */
+    val efficienzaBattuta: Double? get() = quota(get(Valutazione.PERFETTA) + get(Valutazione.POSITIVA) - get(Valutazione.ERRORE))
+}
+
+data class StatGiocatore(
+    val giocatoreId: Long,
+    val fondamentali: Map<Fondamentale, Conteggio>,
+    /** Set in cui è stato in campo (in formazione o entrato con un cambio). */
+    val setGiocati: Int,
+) {
+    fun di(f: Fondamentale): Conteggio = fondamentali[f] ?: Conteggio()
+
+    /** Attacchi vincenti + muri punto + ace. */
+    val punti: Int
+        get() = di(Fondamentale.ATTACCO)[Valutazione.PERFETTA] + di(Fondamentale.MURO)[Valutazione.PERFETTA] +
+            di(Fondamentale.BATTUTA)[Valutazione.PERFETTA]
+
+    /** Somma dei "=" su tutti i fondamentali. */
+    val errori: Int get() = fondamentali.values.sumOf { it[Valutazione.ERRORE] }
+}
+
+/** Uno scambio concluso: chi batteva, chi l'ha vinto e in che rotazione eravamo. */
+data class Scambio(
+    val numeroSet: Int,
+    val battevamoNoi: Boolean,
+    val vinto: Boolean,
+    /** "P1"…"P6": zona del palleggiatore, come si usa nello scouting. */
+    val rotazione: String,
+)
+
+/** Vinti su giocati, per side-out e break-point. */
+data class Rapporto(val vinti: Int = 0, val totale: Int = 0) {
+    val quota: Double? get() = if (totale == 0) null else vinti.toDouble() / totale
+    operator fun plus(s: Scambio) = Rapporto(vinti + if (s.vinto) 1 else 0, totale + 1)
+}
+
+data class AnalisiPartita(
+    val giocatori: List<StatGiocatore>,
+    val scambi: List<Scambio>,
+    /** Punti nostri senza un'azione registrata (errori avversari) e punti loro senza nostri errori. */
+    val puntiNostriGenerici: Int,
+    val puntiLoroGenerici: Int,
+) {
+    val squadra: Map<Fondamentale, Conteggio>
+        get() = Fondamentale.entries.associateWith { f -> giocatori.fold(Conteggio()) { acc, g -> acc + g.di(f) } }
+
+    /** Scambi vinti in ricezione sul totale degli scambi in ricezione. */
+    val sideOut: Rapporto get() = scambi.filter { !it.battevamoNoi }.fold(Rapporto()) { r, s -> r + s }
+
+    /** Scambi vinti al servizio sul totale degli scambi al servizio. */
+    val breakPoint: Rapporto get() = scambi.filter { it.battevamoNoi }.fold(Rapporto()) { r, s -> r + s }
+
+    fun perSet(numero: Int) = scambi.filter { it.numeroSet == numero }
+
+    /** Side-out e break per rotazione, nell'ordine P1…P6 (e le eventuali rotazioni senza palleggiatore). */
+    val perRotazione: List<Triple<String, Rapporto, Rapporto>>
+        get() = scambi.groupBy { it.rotazione }.toSortedMap().map { (rot, lista) ->
+            Triple(
+                rot,
+                lista.filter { !it.battevamoNoi }.fold(Rapporto()) { r, s -> r + s },
+                lista.filter { it.battevamoNoi }.fold(Rapporto()) { r, s -> r + s },
+            )
+        }
+}
+
+/** Etichetta della rotazione: P + zona del palleggiatore; se non è chiaro chi alza, R + rotazioni dall'inizio. */
+fun etichettaRotazione(stato: StatoSet, ruoli: Map<Long, Ruolo>): String {
+    val palleggiatori = stato.inCampo.withIndex().filter { ruoli[it.value] == Ruolo.PALLEGGIATORE }
+    return if (palleggiatori.size == 1) "P${palleggiatori.single().index + 1}" else "R${stato.rotazioni % 6 + 1}"
+}
+
+fun analizzaPartita(
+    set: List<SetPartita>,
+    eventi: Map<Long, List<Evento>>,
+    ruoli: Map<Long, Ruolo>,
+    competizione: Competizione,
+): AnalisiPartita {
+    val conteggi = mutableMapOf<Long, MutableMap<Fondamentale, Conteggio>>()
+    val inCampoNelSet = mutableMapOf<Long, MutableSet<Int>>()
+    val scambi = mutableListOf<Scambio>()
+    var nostri = 0
+    var loro = 0
+
+    for (s in set) {
+        val punti = competizione.puntiDelSet(s.numero)
+        // I sei di partenza giocano il set; i liberi solo se hanno toccato palla.
+        s.formazione.forEach { inCampoNelSet.getOrPut(it) { mutableSetOf() } += s.numero }
+        var stato = StatoSet.iniziale(s)
+        for (e in eventi[s.id].orEmpty()) {
+            if (e.tipo == TipoEvento.AZIONE && e.giocatoreId != null && e.fondamentale != null && e.valutazione != null) {
+                val mappa = conteggi.getOrPut(e.giocatoreId) { mutableMapOf() }
+                mappa[e.fondamentale] = (mappa[e.fondamentale] ?: Conteggio()).piu(e.valutazione)
+                inCampoNelSet.getOrPut(e.giocatoreId) { mutableSetOf() } += s.numero
+            }
+            if (e.tipo == TipoEvento.SOSTITUZIONE && e.entraId != null) inCampoNelSet.getOrPut(e.entraId) { mutableSetOf() } += s.numero
+            if (e.tipo == TipoEvento.PUNTO_NOSTRO) nostri++
+            if (e.tipo == TipoEvento.PUNTO_AVVERSARIO) loro++
+            val chi = e.punto()
+            if (chi != null) scambi += Scambio(s.numero, stato.battiamoNoi, chi == Squadra.NOI, etichettaRotazione(stato, ruoli))
+            stato = stato.applica(e, punti)
+        }
+    }
+
+    val giocatori = (conteggi.keys + inCampoNelSet.keys).map { id ->
+        StatGiocatore(id, conteggi[id].orEmpty(), inCampoNelSet[id]?.size ?: 0)
+    }
+    return AnalisiPartita(giocatori, scambi, nostri, loro)
+}
+
+/** "54%" oppure "–" se non c'è nulla da contare. */
+fun Double?.percento(): String = this?.let { "${Math.round(it * 100)}%" } ?: "–"

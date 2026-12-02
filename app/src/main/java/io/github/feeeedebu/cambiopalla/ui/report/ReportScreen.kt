@@ -1,0 +1,217 @@
+package io.github.feeeedebu.cambiopalla.ui.report
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.feeeedebu.cambiopalla.data.CambioPallaDatabase
+import io.github.feeeedebu.cambiopalla.data.analizzaPartita
+import io.github.feeeedebu.cambiopalla.ui.comuni.comeDataOra
+import io.github.feeeedebu.cambiopalla.ui.comuni.dataOraBreve
+import io.github.feeeedebu.cambiopalla.ui.comuni.database
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class ReportViewModel(private val db: CambioPallaDatabase, private val partitaId: Long) : ViewModel() {
+
+    var report by mutableStateOf<Report?>(null)
+        private set
+
+    /** true se la partita non ha ancora nessun set con lo scouting. */
+    var vuoto by mutableStateOf(false)
+        private set
+
+    init {
+        viewModelScope.launch {
+            val cal = db.calendario()
+            val sc = db.scouting()
+            val partita = cal.partita(partitaId) ?: return@launch
+            val competizione = cal.competizioneDellaPartita(partitaId) ?: return@launch
+            val set = sc.set(partitaId).first()
+            if (set.isEmpty()) {
+                vuoto = true
+                return@launch
+            }
+            val convocati = sc.convocati(partitaId).first()
+            val eventi = set.associate { it.id to sc.eventi(it.id).first() }
+            val analisi = withContext(Dispatchers.Default) {
+                analizzaPartita(set, eventi, convocati.associate { it.giocatoreId to it.ruolo }, competizione)
+            }
+            val fase = cal.calendario(competizione.stagioneId).first().firstOrNull { it.partita.id == partitaId }?.fase
+            report = componiReport(
+                DatiReport(
+                    avversario = cal.nomeAvversario(partita.avversarioId).orEmpty(),
+                    quando = partita.inizio.dataOraBreve(),
+                    dove = (if (partita.inCasa) "In casa" else "In trasferta") + partita.luogo.takeIf { it.isNotBlank() }?.let { ", $it" }.orEmpty(),
+                    competizione = listOfNotNull(competizione.nome, fase).joinToString(", "),
+                    set = set,
+                    convocati = convocati,
+                    analisi = analisi,
+                    dataFile = partita.inizio.comeDataOra().toLocalDate().toString(),
+                ),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReportScreen(
+    partitaId: Long,
+    onIndietro: () -> Unit,
+    vm: ReportViewModel = viewModel(key = "report-$partitaId") { ReportViewModel(database(), partitaId) },
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val r = vm.report
+    var preparando by rememberSaveable { mutableStateOf(false) }
+
+    fun condividi(report: Report) {
+        preparando = true
+        scope.launch {
+            val file = withContext(Dispatchers.IO) { scriviPdf(context, report) }
+            preparando = false
+            condividiPdf(context, file, report.titolo)
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Report partita") },
+                navigationIcon = {
+                    IconButton(onClick = onIndietro) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Indietro") }
+                },
+                actions = {
+                    if (r != null) {
+                        Button(onClick = { condividi(r) }, enabled = !preparando, modifier = Modifier.padding(end = 8.dp)) {
+                            Icon(Icons.Filled.Share, contentDescription = null)
+                            Text("PDF", modifier = Modifier.padding(start = 6.dp))
+                        }
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        when {
+            vm.vuoto -> Box(Modifier.fillMaxSize().padding(padding).padding(32.dp), Alignment.Center) {
+                Text("Nessun set registrato con lo scouting.", textAlign = TextAlign.Center)
+            }
+            r == null -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator() }
+            else -> Contenuto(r, Modifier.padding(padding))
+        }
+    }
+}
+
+@Composable
+private fun Contenuto(r: Report, modifier: Modifier) {
+    Column(
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(r.titolo, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        Text(r.dettagli, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(r.risultato, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        r.sezioni.forEach { s ->
+            Text(
+                s.titolo,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 14.dp),
+            )
+            s.voci.forEach { (k, v) ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                    Text(k, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(v, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                }
+            }
+            s.tabella?.let { TabellaVista(it) }
+            s.nota?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}
+
+/** La tabella del report: scorre in orizzontale se è più larga dello schermo (il tabellino giocatori). */
+@Composable
+private fun TabellaVista(t: Tabella) {
+    val scala = 1.3f
+    Column(Modifier.horizontalScroll(rememberScrollState())) {
+        t.gruppi?.let { gruppi ->
+            Row {
+                var col = 0
+                gruppi.forEach { (nome, quante) ->
+                    val larghezza = t.larghezze.subList(col, col + quante).sum() * scala
+                    Text(
+                        nome,
+                        modifier = Modifier.width(larghezza.dp),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    col += quante
+                }
+            }
+        }
+        Riga(t, t.intestazioni, scala, intestazione = true, alterna = false)
+        HorizontalDivider()
+        t.righe.forEachIndexed { i, riga -> Riga(t, riga, scala, intestazione = false, alterna = i % 2 == 0) }
+    }
+}
+
+@Composable
+private fun Riga(t: Tabella, valori: List<String>, scala: Float, intestazione: Boolean, alterna: Boolean) {
+    val sfondo = if (alterna) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface
+    Row(Modifier.background(sfondo).padding(vertical = 4.dp)) {
+        valori.forEachIndexed { i, v ->
+            Text(
+                v,
+                modifier = Modifier.width((t.larghezze[i] * scala).dp).padding(horizontal = 2.dp),
+                textAlign = if (i in t.aSinistra) TextAlign.Start else TextAlign.Center,
+                style = if (intestazione) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall,
+                fontWeight = if (intestazione) FontWeight.Bold else FontWeight.Normal,
+                color = if (intestazione) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
