@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -18,12 +17,12 @@ val releaseStoreFile = signingValue("CP_KEYSTORE_FILE", "storeFile")
 
 android {
     namespace = "io.github.feeeedebu.cambiopalla"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.feeeedebu.cambiopalla"
         minSdk = 26 // Android 8.0
-        targetSdk = 35
+        targetSdk = 37
         // Impostati dalla GitHub Action di rilascio a partire dal tag (es. v0.1.0).
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("VERSION_NAME") ?: "0.1.0-dev"
@@ -56,9 +55,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
     buildFeatures {
         compose = true
