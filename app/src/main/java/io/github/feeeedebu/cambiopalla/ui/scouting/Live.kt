@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +78,9 @@ internal fun Live(
     val giocatore = vm.giocatoreScelto ?: s.giocatoreProposto
     val fondamentale = vm.fondamentaleScelto ?: s.fondamentaleProposto
     var dialogo by rememberSaveable { mutableStateOf<Dialogo?>(null) }
+    var numeriAperti by rememberSaveable { mutableStateOf(false) }
+    // I numeri si ricalcolano a ogni azione mentre il pannello è aperto.
+    LaunchedEffect(numeriAperti, f.ultimo?.id) { if (numeriAperti) vm.aggiornaNumeri(f.set) }
     val inPosti by impostazioni().postiDiGioco.collectAsStateWithLifecycle()
     val ruoli = remember(perId) { perId.mapValues { it.value.ruolo } }
     // Nei posti di gioco ogni giocatore sta dove gioca il suo ruolo; altrimenti nella zona della rotazione.
@@ -202,6 +206,10 @@ internal fun Live(
             FilledTonalButton(onClick = { dialogo = Dialogo.TIMEOUT }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
                 Text("Timeout ${s.timeoutNoi}–${s.timeoutLoro}", maxLines = 1)
             }
+            // I numeri per il time-out, senza lasciare lo scouting.
+            FilledTonalButton(onClick = { numeriAperti = true }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                Text("Numeri", maxLines = 1)
+            }
             // Correzioni: modificare un'azione passata o allineare il punteggio al referto.
             FilledTonalButton(onClick = { onApriAzioni(f.set.id) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
                 Text("Correzioni", maxLines = 1)
@@ -241,10 +249,15 @@ internal fun Live(
             onDismissRequest = { dialogo = null },
             title = { Text("Timeout") },
             text = { Text("Chiamati finora: noi ${s.timeoutNoi}, loro ${s.timeoutLoro}.") },
-            confirmButton = { TextButton(onClick = { vm.timeout(f.set, true); dialogo = null }) { Text("Nostro") } },
-            dismissButton = { TextButton(onClick = { vm.timeout(f.set, false); dialogo = null }) { Text("Loro") } },
+            // Durante il time-out servono i numeri: il pannello si apre da solo.
+            confirmButton = { TextButton(onClick = { vm.timeout(f.set, true); dialogo = null; numeriAperti = true }) { Text("Nostro") } },
+            dismissButton = { TextButton(onClick = { vm.timeout(f.set, false); dialogo = null; numeriAperti = true }) { Text("Loro") } },
         )
         null -> {}
+    }
+
+    if (numeriAperti) {
+        PannelloNumeri(vm.numeri, f.set.numero, perId, onChiudi = { numeriAperti = false })
     }
 
     s.vincitore?.let { chi ->
