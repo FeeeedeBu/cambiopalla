@@ -1,5 +1,7 @@
 package io.github.feeeedebu.cambiopalla.ui.statistiche
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -182,10 +184,14 @@ fun StatisticheScreen(
     val partite = vm.partite
     val r = remember(partite, vm.competizione, vm.avversario, vm.giocatore, vm.confronto, vm.partitaA, vm.partitaB) { vm.report() }
 
+    // La barra si nasconde scorrendo verso il basso e i filtri scorrono con il report: in orizzontale lo spazio è poco.
+    val barra = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(barra.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 title = { Text("Statistiche") },
+                scrollBehavior = barra,
                 navigationIcon = {
                     IconButton(onClick = onIndietro) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Indietro") }
                 },
@@ -213,11 +219,11 @@ fun StatisticheScreen(
                 partite == null -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
                 partite.isEmpty() -> Messaggio("Nessuna partita con lo scouting in questa stagione.")
                 else -> {
-                    Filtri(vm, partite)
                     if (r == null) {
+                        Filtri(vm, partite, Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
                         Messaggio(if (vm.confronto) "Scegli le due partite da confrontare." else "Nessuna partita con questi filtri.")
                     } else {
-                        VistaReport(r, Modifier.weight(1f))
+                        VistaReport(r, Modifier.weight(1f)) { Filtri(vm, partite) }
                     }
                 }
             }
@@ -234,9 +240,9 @@ private fun Messaggio(testo: String) {
 
 /** I filtri in una riga che scorre: modalità, competizione, avversario e giocatore (o le due partite da confrontare). */
 @Composable
-private fun Filtri(vm: StatisticheViewModel, partite: List<PartitaCaricata>) {
+private fun Filtri(vm: StatisticheViewModel, partite: List<PartitaCaricata>, modifier: Modifier = Modifier) {
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
