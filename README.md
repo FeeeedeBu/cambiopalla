@@ -2,6 +2,8 @@
 
 App Android per lo scouting delle partite di pallavolo della propria squadra: si registrano le azioni in diretta dal telefono (giocatore → fondamentale → valutazione) e a fine set e fine gara si ottengono report in PDF da condividere su WhatsApp o qualsiasi altra app.
 
+**[Manuale d'uso](docs/MANUALE.md)**: come si usa, schermata per schermata.
+
 ## Funzioni principali
 
 - Rosa della stagione, con numeri di maglia scelti partita per partita
@@ -28,6 +30,8 @@ Ogni versione è nella pagina [Releases](../../releases):
 1. Apri la release più recente dal telefono e scarica il file `.apk`.
 2. Aprilo: Android chiederà di consentire l'installazione da questa fonte (browser o file manager). Consenti e installa.
 3. Per aggiornare, scarica e installa l'APK della nuova versione: i dati restano.
+
+Poi, per i primi passi (stagione, rosa, calendario e la prima partita), segui il [manuale](docs/MANUALE.md).
 
 Requisiti: Android 8.0 o successivo.
 
