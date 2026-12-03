@@ -45,6 +45,8 @@ enum class Fondamentale(val etichetta: String, val breve: String) {
             ATTACCO to mapOf(
                 Valutazione.PERFETTA to "Punto",
                 Valutazione.POSITIVA to "Loro in difficoltà",
+                // Coperto da noi dopo il muro, o rigiocato di là come palla facile: lo scambio continua.
+                Valutazione.SUFFICIENTE to "Rigiocato",
                 Valutazione.NEGATIVA to "Difeso",
                 Valutazione.SCARSA to "Murato",
                 Valutazione.ERRORE to "Errore",
