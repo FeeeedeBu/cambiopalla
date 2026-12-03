@@ -22,7 +22,7 @@ data class NumeriTimeout(
     val ace: Int,
     /** Punti nostri senza un'azione nostra: errori degli avversari. */
     val erroriLoro: Int,
-    /** Punti loro arrivati da un nostro errore registrato. */
+    /** Punti loro arrivati da un nostro errore registrato (azione sbagliata o fallo). */
     val regalati: Int,
     /** Punti loro senza un nostro errore: merito loro. */
     val meritoLoro: Int,
@@ -56,8 +56,8 @@ fun numeriTimeout(a: AnalisiPartita): NumeriTimeout {
         muro = vinti.count { it.causa == Fondamentale.MURO },
         ace = vinti.count { it.causa == Fondamentale.BATTUTA },
         erroriLoro = vinti.count { it.causa == null },
-        regalati = persi.count { it.causa != null },
-        meritoLoro = persi.count { it.causa == null },
+        regalati = persi.count { it.nostroErrore },
+        meritoLoro = persi.count { !it.nostroErrore },
         ultimi = a.scambi.takeLast(10).map { it.vinto },
         sideOut = a.sideOut,
         breakPoint = a.breakPoint,

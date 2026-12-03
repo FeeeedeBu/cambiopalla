@@ -84,6 +84,8 @@ data class StatoSet(
     val libero: Long? = null,
     /** true se il libero entra da solo al posto del centrale in seconda linea. */
     val liberoAutomatico: Boolean = false,
+    /** Rotazioni fatte dagli avversari dall'inizio del set: una per ogni cambio palla che vincono. */
+    val rotazioniLoro: Int = 0,
 ) {
     val alServizio: Long? get() = if (battiamoNoi) inCampo[0] else null
 
@@ -193,6 +195,8 @@ internal fun StatoSet.applica(e: Evento, puntiPerVincere: Int): StatoSet {
             copy(
                 puntiLoro = loro,
                 battiamoNoi = false,
+                // Se battevamo noi, il punto è un loro cambio palla: ruotano.
+                rotazioniLoro = if (battiamoNoi) rotazioniLoro + 1 else rotazioniLoro,
                 scambio = emptyList(),
                 vincitore = vincitoreSet(puntiNoi, loro, puntiPerVincere),
             )
@@ -222,6 +226,15 @@ internal fun StatoSet.applica(e: Evento, puntiPerVincere: Int): StatoSet {
         else -> this
     }
 }
+
+/**
+ * Zona (1–6) del palleggiatore avversario dopo [rotazioniLoro] rotazioni, se a inizio set era in [iniziale].
+ * Ruotando la zona scende: chi è in zona 2 va in zona 1, chi è in zona 1 va in zona 6.
+ */
+fun palleggioLoro(iniziale: Int?, rotazioniLoro: Int): Int? = iniziale?.let { Math.floorMod(it - 1 - rotazioniLoro, 6) + 1 }
+
+/** Il contrario di [palleggioLoro]: dove partiva il loro palleggiatore, se dopo [rotazioniLoro] rotazioni è in [adesso]. */
+fun palleggioLoroIniziale(adesso: Int, rotazioniLoro: Int): Int = Math.floorMod(adesso - 1 + rotazioniLoro, 6) + 1
 
 /** Chi batte per primo nel set [numero]: si alterna, il primo set (e il tie-break) li decide il sorteggio. */
 fun battiamoNoiProposto(precedente: SetPartita?): Boolean = precedente?.let { !it.battiamoNoi } ?: true

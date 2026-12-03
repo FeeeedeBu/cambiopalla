@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -48,7 +51,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import io.github.feeeedebu.cambiopalla.data.CAMBI_PER_SET
+import io.github.feeeedebu.cambiopalla.data.CausaPunto
 import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
 import io.github.feeeedebu.cambiopalla.data.Evento
 import io.github.feeeedebu.cambiopalla.data.Fondamentale
@@ -59,6 +64,7 @@ import io.github.feeeedebu.cambiopalla.data.StatoSet
 import io.github.feeeedebu.cambiopalla.data.TipoEvento
 import io.github.feeeedebu.cambiopalla.data.esito
 import io.github.feeeedebu.cambiopalla.data.etichettaRotazione
+import io.github.feeeedebu.cambiopalla.data.palleggioLoro
 import io.github.feeeedebu.cambiopalla.data.postiDiGioco
 import io.github.feeeedebu.cambiopalla.ui.comuni.impostazioni
 import io.github.feeeedebu.cambiopalla.ui.comuni.NumeroMaglia
@@ -95,6 +101,16 @@ internal fun Live(
         conLibero
     }
     var sceltaLibero by rememberSaveable { mutableStateOf(false) }
+    var sceltaAvversario by rememberSaveable { mutableStateOf(false) }
+    val zonaPalleggioLoro = palleggioLoro(f.set.palleggioLoro, s.rotazioniLoro)
+    // La domanda su come è nato il punto sparisce da sola: se non interessa, non si deve chiudere a mano.
+    val causa = vm.causaInAttesa
+    LaunchedEffect(causa) {
+        if (causa != null) {
+            delay(10_000)
+            vm.lasciaCausa()
+        }
+    }
 
     // In palestra lo schermo non deve spegnersi durante il set.
     val view = LocalView.current
@@ -119,6 +135,8 @@ internal fun Live(
                     rotazione = etichettaRotazione(s, ruoli),
                     fase = if (s.battiamoNoi) "al servizio" else "in ricezione",
                     nota = if (inPosti) "posti di gioco" else "zone",
+                    avversario = zonaPalleggioLoro?.let { "Avv P$it" } ?: "Avv ?",
+                    onAvversario = { sceltaAvversario = true },
                 )
                 listOf(ZONE_AVANTI, ZONE_DIETRO).forEach { riga ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -237,17 +255,20 @@ internal fun Live(
                 Text("Correzioni", maxLines = 1)
             }
         }
+        if (causa != null) {
+            CausaPuntoRiga(causa, onScelta = vm::impostaCausa, onChiudi = vm::lasciaCausa)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                 OutlinedButton(onClick = { vm.annulla(f.set) }, enabled = f.ultimo != null, modifier = Modifier.weight(1f).height(52.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
                     Text("Annulla")
                 }
                 Button(
-                    onClick = { vm.punto(f.set, Squadra.NOI) },
+                    onClick = { vm.punto(f.set, Squadra.NOI, s) },
                     modifier = Modifier.weight(1f).height(52.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp),
                 ) { Text("Punto noi") }
                 Button(
-                    onClick = { vm.punto(f.set, Squadra.LORO) },
+                    onClick = { vm.punto(f.set, Squadra.LORO, s) },
                     modifier = Modifier.weight(1f).height(52.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -288,6 +309,14 @@ internal fun Live(
         )
     }
 
+    if (sceltaAvversario) {
+        DialogoRotazioneLoro(
+            attuale = zonaPalleggioLoro,
+            onScelta = { zona -> vm.impostaPalleggioLoro(f.set, zona, s.rotazioniLoro); sceltaAvversario = false },
+            onAnnulla = { sceltaAvversario = false },
+        )
+    }
+
     if (numeriAperti) {
         PannelloNumeri(vm.numeri, f.set.numero, perId, onChiudi = { numeriAperti = false })
     }
@@ -301,6 +330,48 @@ internal fun Live(
             dismissButton = { TextButton(onClick = { vm.annulla(f.set) }) { Text("Annulla ultimo punto") } },
         )
     }
+}
+
+/** Dopo Punto noi / Punto loro: come è nato il punto, con un tocco; si può ignorare. */
+@Composable
+private fun CausaPuntoRiga(causa: CausaInAttesa, onScelta: (CausaPunto) -> Unit, onChiudi: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Come è nato il punto?", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                TextButton(onClick = onChiudi) { Text("Salta") }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                causa.opzioni.forEach { c ->
+                    AssistChip(onClick = { onScelta(c) }, label = { Text(c.etichetta) })
+                }
+            }
+        }
+    }
+}
+
+/** Dove è adesso il palleggiatore avversario: da lì si ricava la loro rotazione per tutto il set. */
+@Composable
+private fun DialogoRotazioneLoro(attuale: Int?, onScelta: (Int?) -> Unit, onAnnulla: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onAnnulla,
+        title = { Text("Rotazione avversaria") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "In che zona è adesso il loro palleggiatore? Da qui l'app lo segue da sola a ogni loro cambio palla.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = attuale == null, onClick = { onScelta(null) }, label = { Text("Non so") })
+                    (1..6).forEach { z ->
+                        FilterChip(selected = attuale == z, onClick = { onScelta(z) }, label = { Text("P$z") })
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onAnnulla) { Text("Chiudi") } },
+    )
 }
 
 @Composable
@@ -526,8 +597,8 @@ internal fun descrivi(e: Evento?, perId: Map<Long, ConvocatoInCampo>): String {
             val v = e.valutazione!!
             "${nome(e.giocatoreId)} · ${f.etichetta} ${v.simbolo} ${f.descrizione(v).orEmpty()}"
         }
-        TipoEvento.PUNTO_NOSTRO -> "punto nostro"
-        TipoEvento.PUNTO_AVVERSARIO -> "punto avversario"
+        TipoEvento.PUNTO_NOSTRO -> "punto nostro" + (e.causa?.let { " · ${it.etichetta.lowercase()}" } ?: "")
+        TipoEvento.PUNTO_AVVERSARIO -> "punto avversario" + (e.causa?.let { " · ${it.etichetta.lowercase()}" } ?: "")
         TipoEvento.SOSTITUZIONE -> "cambio, esce ${nome(e.giocatoreId)}, entra ${nome(e.entraId)}"
         TipoEvento.TIMEOUT -> if (e.nostro == true) "timeout nostro" else "timeout avversario"
         TipoEvento.LIBERO -> if (e.nostro == false) "il libero non entra" else "libero in campo: ${nome(e.giocatoreId)}"

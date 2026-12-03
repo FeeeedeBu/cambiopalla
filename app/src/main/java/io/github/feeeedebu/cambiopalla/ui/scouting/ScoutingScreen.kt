@@ -200,6 +200,19 @@ private fun Formazione(
                 }
             }
 
+            Text("Rotazione avversaria", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(
+                "In che zona parte il loro palleggiatore? Facoltativo: si può indicare anche durante il set.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = vm.palleggioLoro == null, onClick = { vm.palleggioLoro = null }, label = { Text("Non so") })
+                (1..6).forEach { z ->
+                    FilterChip(selected = vm.palleggioLoro == z, onClick = { vm.palleggioLoro = z }, label = { Text("P$z") })
+                }
+            }
+
             Text("Primo servizio", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = vm.battiamoNoi, onClick = { vm.scegliServizio(true) }, label = { Text("Battiamo noi") })
@@ -232,9 +245,15 @@ private fun Formazione(
     }
 }
 
-/** La rete sopra il campo; a sinistra la rotazione (es. "P1") e la fase, a destra una nota. */
+/** La rete sopra il campo; a sinistra la rotazione (es. "P1") e la fase, a destra una nota e la rotazione avversaria. */
 @Composable
-internal fun Rete(rotazione: String? = null, fase: String? = null, nota: String? = null) {
+internal fun Rete(
+    rotazione: String? = null,
+    fase: String? = null,
+    nota: String? = null,
+    avversario: String? = null,
+    onAvversario: () -> Unit = {},
+) {
     Column(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth()) {
             Text(
@@ -262,13 +281,21 @@ internal fun Rete(rotazione: String? = null, fase: String? = null, nota: String?
                     }
                 }
             }
-            if (nota != null) {
-                Text(
-                    nota,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(bottom = 3.dp),
-                )
+            Row(Modifier.align(Alignment.CenterEnd).padding(bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (nota != null) {
+                    Text(nota, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (avversario != null) {
+                    Surface(
+                        onClick = onAvversario,
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(start = 6.dp),
+                    ) {
+                        Text(avversario, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 10.dp))
+                    }
+                }
             }
         }
         HorizontalDivider(thickness = 3.dp, color = MaterialTheme.colorScheme.primary)

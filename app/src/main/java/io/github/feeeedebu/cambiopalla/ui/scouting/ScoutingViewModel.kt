@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.feeeedebu.cambiopalla.data.CambioPallaDatabase
+import io.github.feeeedebu.cambiopalla.data.CausaPunto
 import io.github.feeeedebu.cambiopalla.data.Competizione
 import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
 import io.github.feeeedebu.cambiopalla.data.Evento
@@ -20,6 +21,7 @@ import io.github.feeeedebu.cambiopalla.data.analizzaPartita
 import io.github.feeeedebu.cambiopalla.data.battiamoNoiProposto
 import io.github.feeeedebu.cambiopalla.data.calcolaSet
 import io.github.feeeedebu.cambiopalla.data.numeriTimeout
+import io.github.feeeedebu.cambiopalla.data.palleggioLoroIniziale
 import io.github.feeeedebu.cambiopalla.data.partitaFinita
 import io.github.feeeedebu.cambiopalla.data.puntiDelSet
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +49,9 @@ sealed interface FaseScouting {
     data class Live(val set: SetPartita, val stato: StatoSet, val ultimo: Evento?, val setGiocati: List<SetPartita>) : FaseScouting
     data class Finita(val set: List<SetPartita>) : FaseScouting
 }
+
+/** Un punto appena segnato senza azione e le cause da proporre. */
+data class CausaInAttesa(val evento: Evento, val opzioni: List<CausaPunto>)
 
 /** Set vinti e persi tra quelli chiusi. */
 fun List<SetPartita>.risultato(): Pair<Int, Int> =
@@ -97,6 +102,9 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
         private set
     var battiamoNoi by mutableStateOf(true)
         private set
+
+    /** Zona del palleggiatore avversario a inizio set (1–6); null se non si sa. */
+    var palleggioLoro by mutableStateOf<Int?>(null)
     private var formazionePreparata = 0
 
     private fun preparaFormazione(f: FaseScouting.Formazione) {
@@ -107,6 +115,8 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
         zone = prec?.formazione?.map { id -> id.takeIf { it in conv } } ?: List(6) { null }
         liberi = prec?.liberi?.filter { it in conv } ?: convocati.value.filter { it.libero }.map { it.giocatoreId }.take(2)
         battiamoNoi = battiamoNoiProposto(prec)
+        // Di solito gli avversari ripartono con la stessa formazione del set prima.
+        palleggioLoro = prec?.palleggioLoro
     }
 
     /** Mette il giocatore nella zona; se era già in un'altra zona i due si scambiano di posto. */
@@ -139,6 +149,7 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
                     partitaId = partitaId, numero = numero, battiamoNoi = battiamoNoi,
                     z1 = z[0], z2 = z[1], z3 = z[2], z4 = z[3], z5 = z[4], z6 = z[5],
                     libero1 = liberi.getOrNull(0), libero2 = liberi.getOrNull(1),
+                    palleggioLoro = palleggioLoro,
                 ),
             )
             scouting.impostaStato(partitaId, StatoPartita.IN_CORSO)
@@ -170,14 +181,45 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
 
     private fun registra(set: SetPartita, e: Evento) {
         azzeraScelte()
+        causaInAttesa = null
         viewModelScope.launch { scouting.inserisciEvento(e.copy(setId = set.id)) }
     }
 
     fun azione(set: SetPartita, giocatoreId: Long, f: Fondamentale, v: Valutazione) =
         registra(set, Evento(setId = set.id, tipo = TipoEvento.AZIONE, giocatoreId = giocatoreId, fondamentale = f, valutazione = v))
 
-    fun punto(set: SetPartita, squadra: Squadra) =
-        registra(set, Evento(setId = set.id, tipo = if (squadra == Squadra.NOI) TipoEvento.PUNTO_NOSTRO else TipoEvento.PUNTO_AVVERSARIO))
+    /** Il punto appena segnato con Punto noi / Punto loro, per chiedere come è nato; null se non c'è niente da chiedere. */
+    var causaInAttesa by mutableStateOf<CausaInAttesa?>(null)
+        private set
+
+    /** Punto senza un'azione nostra; [prima] è lo stato del set prima del punto, per proporre solo le cause possibili. */
+    fun punto(set: SetPartita, squadra: Squadra, prima: StatoSet) {
+        val e = Evento(setId = set.id, tipo = if (squadra == Squadra.NOI) TipoEvento.PUNTO_NOSTRO else TipoEvento.PUNTO_AVVERSARIO)
+        azzeraScelte()
+        causaInAttesa = null
+        viewModelScope.launch {
+            val id = scouting.inserisciEvento(e)
+            causaInAttesa = CausaInAttesa(e.copy(id = id), CausaPunto.possibili(squadra, prima.battiamoNoi, prima.scambio.isEmpty()))
+        }
+    }
+
+    fun impostaCausa(causa: CausaPunto) {
+        val attesa = causaInAttesa ?: return
+        causaInAttesa = null
+        viewModelScope.launch { scouting.aggiornaEvento(attesa.evento.copy(causa = causa)) }
+    }
+
+    fun lasciaCausa() {
+        causaInAttesa = null
+    }
+
+    /** Il loro palleggiatore adesso è in zona [adesso] (null = non si sa): si ricalcola dove partiva a inizio set. */
+    fun impostaPalleggioLoro(set: SetPartita, adesso: Int?, rotazioniLoro: Int) {
+        viewModelScope.launch {
+            val attuale = scouting.setPartita(set.id).first() ?: return@launch
+            scouting.aggiornaSet(attuale.copy(palleggioLoro = adesso?.let { palleggioLoroIniziale(it, rotazioniLoro) }))
+        }
+    }
 
     fun sostituzione(set: SetPartita, esce: Long, entra: Long) =
         registra(set, Evento(setId = set.id, tipo = TipoEvento.SOSTITUZIONE, giocatoreId = esce, entraId = entra))
@@ -191,6 +233,7 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
 
     fun annulla(set: SetPartita) {
         azzeraScelte()
+        causaInAttesa = null
         viewModelScope.launch { scouting.ultimoEvento(set.id)?.let { scouting.eliminaEvento(it) } }
     }
 
@@ -218,6 +261,7 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
     fun chiudiSet(live: FaseScouting.Live) {
         val chiuso = live.set.copy(concluso = true, puntiNoi = live.stato.puntiNoi, puntiLoro = live.stato.puntiLoro)
         azzeraScelte()
+        causaInAttesa = null
         viewModelScope.launch {
             scouting.aggiornaSet(chiuso)
             val (vinti, persi) = live.setGiocati.map { if (it.id == chiuso.id) chiuso else it }.risultato()

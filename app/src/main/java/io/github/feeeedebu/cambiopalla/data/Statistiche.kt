@@ -54,7 +54,14 @@ data class Scambio(
     val rotazione: String,
     /** Il fondamentale dell'azione che ha chiuso lo scambio; null per i punti segnati senza azione. */
     val causa: Fondamentale? = null,
-)
+    /** Per i punti segnati senza azione: come è nato il punto, se è stato indicato. */
+    val causaPunto: CausaPunto? = null,
+    /** "P1"…"P6": zona del palleggiatore avversario; null se nel set non è stata indicata. */
+    val rotazioneLoro: String? = null,
+) {
+    /** Punto loro arrivato da un nostro errore: un'azione sbagliata o un fallo indicato dopo "Punto loro". */
+    val nostroErrore: Boolean get() = !vinto && (causa != null || causaPunto == CausaPunto.FALLO_NOSTRO)
+}
 
 /** Il punteggio in un momento del set; [correzione] se ci si è arrivati con una correzione a mano. */
 data class Punteggio(val noi: Int, val loro: Int, val correzione: Boolean = false) {
@@ -130,14 +137,27 @@ data class AnalisiPartita(
 
     /** Side-out e break per rotazione, nell'ordine P1…P6 (e le eventuali rotazioni senza palleggiatore). */
     val perRotazione: List<Triple<String, Rapporto, Rapporto>>
-        get() = scambi.groupBy { it.rotazione }.toSortedMap().map { (rot, lista) ->
-            Triple(
-                rot,
-                lista.filter { !it.battevamoNoi }.fold(Rapporto()) { r, s -> r + s },
-                lista.filter { it.battevamoNoi }.fold(Rapporto()) { r, s -> r + s },
-            )
-        }
+        get() = scambi.groupBy { it.rotazione }.toSortedMap().map { (rot, lista) -> Triple(rot, lista.sideOut(), lista.breakPoint()) }
+
+    /** I nostri side-out e break per ogni rotazione avversaria (zona del loro palleggiatore), dove è stata indicata. */
+    val perRotazioneLoro: List<Triple<String, Rapporto, Rapporto>>
+        get() = scambi.filter { it.rotazioneLoro != null }.groupBy { it.rotazioneLoro!! }.toSortedMap()
+            .map { (rot, lista) -> Triple(rot, lista.sideOut(), lista.breakPoint()) }
+
+    /** Scambi vinti e persi per ogni incrocio tra la nostra rotazione e la loro. */
+    val incrocio: Map<Pair<String, String>, Rapporto>
+        get() = scambi.filter { it.rotazioneLoro != null }.groupBy { it.rotazione to it.rotazioneLoro!! }
+            .mapValues { (_, lista) -> lista.fold(Rapporto()) { r, s -> r + s } }
+
+    /** Set in cui la rotazione avversaria è stata indicata, sul totale dei set con scambi. */
+    val setConRotazioneLoro: Pair<Int, Int>
+        get() = scambi.filter { it.rotazioneLoro != null }.map { it.numeroSet }.distinct().size to
+            scambi.map { it.numeroSet }.distinct().size
 }
+
+private fun List<Scambio>.sideOut() = filter { !it.battevamoNoi }.fold(Rapporto()) { r, s -> r + s }
+
+private fun List<Scambio>.breakPoint() = filter { it.battevamoNoi }.fold(Rapporto()) { r, s -> r + s }
 
 /** Etichetta della rotazione: P + zona del palleggiatore; se non è chiaro chi alza, R + rotazioni dall'inizio. */
 fun etichettaRotazione(stato: StatoSet, ruoli: Map<Long, Ruolo>): String {
@@ -176,7 +196,15 @@ fun analizzaPartita(
             if (e.tipo == TipoEvento.PUNTO_AVVERSARIO) loro++
             val chi = e.punto()
             if (chi != null) {
-                scambi += Scambio(s.numero, stato.battiamoNoi, chi == Squadra.NOI, etichettaRotazione(stato, ruoli), e.fondamentale)
+                scambi += Scambio(
+                    numeroSet = s.numero,
+                    battevamoNoi = stato.battiamoNoi,
+                    vinto = chi == Squadra.NOI,
+                    rotazione = etichettaRotazione(stato, ruoli),
+                    causa = e.fondamentale,
+                    causaPunto = e.causa,
+                    rotazioneLoro = palleggioLoro(s.palleggioLoro, stato.rotazioniLoro)?.let { "P$it" },
+                )
             }
             if (e.tipo == TipoEvento.TIMEOUT) timeout += (punteggi.size - 1) to (if (e.nostro == true) Squadra.NOI else Squadra.LORO)
             stato = stato.applica(e, punti)

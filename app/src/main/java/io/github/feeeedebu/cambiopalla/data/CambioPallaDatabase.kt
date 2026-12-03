@@ -28,6 +28,8 @@ import androidx.room.RoomDatabase
     autoMigrations = [
         // 2: correzioni del punteggio (colonne puntiNoi, puntiLoro, rotazioni in evento).
         AutoMigration(from = 1, to = 2),
+        // 3: come è nato il punto (causa in evento) e palleggio avversario a inizio set (palleggioLoro in set_partita).
+        AutoMigration(from = 2, to = 3),
     ],
 )
 abstract class CambioPallaDatabase : RoomDatabase() {
@@ -39,7 +41,7 @@ abstract class CambioPallaDatabase : RoomDatabase() {
 
     companion object {
         /** Versione dello schema: va aumentata (con una migrazione) a ogni modifica. */
-        const val VERSIONE = 2
+        const val VERSIONE = 3
 
         fun crea(context: Context): CambioPallaDatabase =
             Room.databaseBuilder(context, CambioPallaDatabase::class.java, NOME_DATABASE).build()

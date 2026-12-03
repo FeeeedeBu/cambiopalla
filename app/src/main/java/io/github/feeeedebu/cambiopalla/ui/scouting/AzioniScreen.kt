@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.feeeedebu.cambiopalla.data.CambioPallaDatabase
+import io.github.feeeedebu.cambiopalla.data.CausaPunto
 import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
 import io.github.feeeedebu.cambiopalla.data.Evento
 import io.github.feeeedebu.cambiopalla.data.Fondamentale
@@ -319,15 +320,26 @@ private fun DialogoModifica(
         }
         TipoEvento.PUNTO_NOSTRO, TipoEvento.PUNTO_AVVERSARIO -> {
             val nostro = e.tipo == TipoEvento.PUNTO_NOSTRO
+            var causa by rememberSaveable { mutableStateOf(e.causa) }
             AlertDialog(
                 onDismissRequest = onAnnulla,
                 title = { Text(if (nostro) "Punto noi" else "Punto loro") },
-                text = { Text("Punto registrato senza un'azione di un giocatore. Se era dell'altra squadra puoi girarlo.") },
-                confirmButton = {
-                    TextButton(onClick = { onSalva(e.copy(tipo = if (nostro) TipoEvento.PUNTO_AVVERSARIO else TipoEvento.PUNTO_NOSTRO)) }) {
-                        Text(if (nostro) "Dai a loro" else "Dai a noi")
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Punto registrato senza un'azione di un giocatore. Come è nato?")
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(selected = causa == null, onClick = { causa = null }, label = { Text("Non indicato") })
+                            CausaPunto.entries.filter { it.nostro == nostro }.forEach { c ->
+                                FilterChip(selected = causa == c, onClick = { causa = c }, label = { Text(c.etichetta) })
+                            }
+                        }
+                        // Girato all'altra squadra, la causa non vale più: si sceglie di nuovo.
+                        TextButton(onClick = { onSalva(e.copy(tipo = if (nostro) TipoEvento.PUNTO_AVVERSARIO else TipoEvento.PUNTO_NOSTRO, causa = null)) }) {
+                            Text(if (nostro) "Era loro: dai a loro" else "Era nostro: dai a noi")
+                        }
                     }
                 },
+                confirmButton = { TextButton(onClick = { onSalva(e.copy(causa = causa)) }) { Text("Salva") } },
                 dismissButton = elimina,
             )
         }
