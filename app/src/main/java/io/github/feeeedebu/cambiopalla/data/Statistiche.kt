@@ -63,6 +63,27 @@ data class Scambio(
     val nostroErrore: Boolean get() = !vinto && (causa != null || causaPunto == CausaPunto.FALLO_NOSTRO)
 }
 
+/** Cambio palla: il primo attacco dopo la nostra ricezione. Contrattacco: ogni altro attacco. */
+enum class FaseAttacco(val etichetta: String) { CAMBIO_PALLA("Cambio palla"), CONTRATTACCO("Contrattacco") }
+
+/** Un attacco nostro con il contesto in cui è nato: per l'efficienza per fase e la distribuzione dell'alzata. */
+data class AttaccoAnalizzato(
+    val giocatoreId: Long,
+    val ruolo: Ruolo?,
+    val valutazione: Valutazione,
+    val fase: FaseAttacco,
+    /** true se l'attaccante era in prima linea (zone 2, 3, 4 della rotazione); null se non era tra i sei. */
+    val primaLinea: Boolean?,
+    val rotazione: String,
+    /** Nel cambio palla, la nostra ricezione dello scambio, se registrata. */
+    val ricezione: Valutazione?,
+    /** L'alzata subito prima dell'attacco, se registrata. */
+    val alzata: Valutazione?,
+)
+
+/** I simboli di una lista di attacchi, per usare gli stessi indicatori dei fondamentali. */
+fun List<AttaccoAnalizzato>.conteggio(): Conteggio = fold(Conteggio()) { c, a -> c.piu(a.valutazione) }
+
 /** Il punteggio in un momento del set; [correzione] se ci si è arrivati con una correzione a mano. */
 data class Punteggio(val noi: Int, val loro: Int, val correzione: Boolean = false) {
     val scarto: Int get() = noi - loro
@@ -123,6 +144,7 @@ data class AnalisiPartita(
     val puntiNostriGenerici: Int,
     val puntiLoroGenerici: Int,
     val andamenti: List<AndamentoSet> = emptyList(),
+    val attacchi: List<AttaccoAnalizzato> = emptyList(),
 ) {
     val squadra: Map<Fondamentale, Conteggio>
         get() = Fondamentale.entries.associateWith { f -> giocatori.fold(Conteggio()) { acc, g -> acc + g.di(f) } }
@@ -177,6 +199,7 @@ fun analizzaPartita(
     var nostri = 0
     var loro = 0
     val andamenti = mutableListOf<AndamentoSet>()
+    val attacchi = mutableListOf<AttaccoAnalizzato>()
 
     for (s in set) {
         val punti = competizione.puntiDelSet(s.numero)
@@ -190,6 +213,7 @@ fun analizzaPartita(
                 val mappa = conteggi.getOrPut(e.giocatoreId) { mutableMapOf() }
                 mappa[e.fondamentale] = (mappa[e.fondamentale] ?: Conteggio()).piu(e.valutazione)
                 inCampoNelSet.getOrPut(e.giocatoreId) { mutableSetOf() } += s.numero
+                if (e.fondamentale == Fondamentale.ATTACCO) attacchi += stato.attacco(e.giocatoreId, e.valutazione, ruoli)
             }
             if (e.tipo == TipoEvento.SOSTITUZIONE && e.entraId != null) inCampoNelSet.getOrPut(e.entraId) { mutableSetOf() } += s.numero
             if (e.tipo == TipoEvento.PUNTO_NOSTRO) nostri++
@@ -219,7 +243,24 @@ fun analizzaPartita(
     val giocatori = (conteggi.keys + inCampoNelSet.keys).map { id ->
         StatGiocatore(id, conteggi[id].orEmpty(), inCampoNelSet[id]?.size ?: 0)
     }
-    return AnalisiPartita(giocatori, scambi, nostri, loro, andamenti)
+    return AnalisiPartita(giocatori, scambi, nostri, loro, andamenti, attacchi)
+}
+
+/** L'attacco di [giocatoreId] nello scambio com'è adesso, prima di registrarlo. */
+private fun StatoSet.attacco(giocatoreId: Long, v: Valutazione, ruoli: Map<Long, Ruolo>): AttaccoAnalizzato {
+    val primo = scambio.none { it.fondamentale == Fondamentale.ATTACCO }
+    val fase = if (!battiamoNoi && primo) FaseAttacco.CAMBIO_PALLA else FaseAttacco.CONTRATTACCO
+    val zona = inCampo.indexOf(giocatoreId)
+    return AttaccoAnalizzato(
+        giocatoreId = giocatoreId,
+        ruolo = ruoli[giocatoreId],
+        valutazione = v,
+        fase = fase,
+        primaLinea = if (zona < 0) null else zona in 1..3,
+        rotazione = etichettaRotazione(this, ruoli),
+        ricezione = if (fase == FaseAttacco.CAMBIO_PALLA) scambio.lastOrNull { it.fondamentale == Fondamentale.RICEZIONE }?.valutazione else null,
+        alzata = scambio.lastOrNull()?.takeIf { it.fondamentale == Fondamentale.ALZATA }?.valutazione,
+    )
 }
 
 /**
@@ -240,6 +281,7 @@ fun unisci(analisi: List<AnalisiPartita>): AnalisiPartita {
         scambi = analisi.flatMap { it.scambi },
         puntiNostriGenerici = analisi.sumOf { it.puntiNostriGenerici },
         puntiLoroGenerici = analisi.sumOf { it.puntiLoroGenerici },
+        attacchi = analisi.flatMap { it.attacchi },
     )
 }
 

@@ -1,6 +1,10 @@
 package io.github.feeeedebu.cambiopalla.ui.report
 
 import io.github.feeeedebu.cambiopalla.data.AnalisiPartita
+import io.github.feeeedebu.cambiopalla.data.AttaccoAnalizzato
+import io.github.feeeedebu.cambiopalla.data.FaseAttacco
+import io.github.feeeedebu.cambiopalla.data.Ruolo
+import io.github.feeeedebu.cambiopalla.data.conteggio
 import io.github.feeeedebu.cambiopalla.data.CausaPunto
 import io.github.feeeedebu.cambiopalla.data.AndamentoSet
 import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
@@ -277,7 +281,89 @@ internal fun sezioniAnalisi(a: AnalisiPartita, convocati: List<ConvocatoInCampo>
         nota = "P1…P6 indica la zona del palleggiatore.",
     )
 
-    return listOfNotNull(squadra, punti, valutazioni, rotazioni, rotazioneLoro(a), tabellino(a, convocati))
+    return listOfNotNull(
+        squadra, punti, valutazioni, attaccoPerSituazione(a.attacchi), distribuzione(a.attacchi),
+        rotazioni, rotazioneLoro(a), tabellino(a, convocati),
+    )
+}
+
+/** Efficienza d'attacco in cambio palla e in contrattacco, in prima e seconda linea, secondo l'alzata. */
+private fun attaccoPerSituazione(attacchi: List<AttaccoAnalizzato>): Sezione? {
+    if (attacchi.isEmpty()) return null
+    fun indicatore(fase: FaseAttacco): Indicatore {
+        val c = attacchi.filter { it.fase == fase }.conteggio()
+        return Indicatore(
+            "${fase.etichetta}: efficienza",
+            c.efficienzaAttacco.percento(),
+            "${c.totale} attacchi, punto ${c.perfetta.percento()}",
+        )
+    }
+    val positiva = setOf(Valutazione.PERFETTA, Valutazione.POSITIVA)
+    val righe = listOf(
+        "Cambio palla" to attacchi.filter { it.fase == FaseAttacco.CAMBIO_PALLA },
+        "· su ricezione # +" to attacchi.filter { it.fase == FaseAttacco.CAMBIO_PALLA && it.ricezione in positiva },
+        "· su ricezione ! − /" to attacchi.filter { it.fase == FaseAttacco.CAMBIO_PALLA && it.ricezione != null && it.ricezione !in positiva },
+        "Contrattacco" to attacchi.filter { it.fase == FaseAttacco.CONTRATTACCO },
+        "Prima linea" to attacchi.filter { it.primaLinea == true },
+        "Seconda linea" to attacchi.filter { it.primaLinea == false },
+        "Su alzata # +" to attacchi.filter { it.alzata in positiva },
+        "Su alzata − =" to attacchi.filter { it.alzata != null && it.alzata !in positiva },
+    ).filter { it.second.isNotEmpty() }
+    return Sezione(
+        titolo = "Attacco per situazione",
+        indicatori = listOf(indicatore(FaseAttacco.CAMBIO_PALLA), indicatore(FaseAttacco.CONTRATTACCO)),
+        tabella = Tabella(
+            intestazioni = listOf("", "Tot", "Punto", "Rigioc.", "Err+Mur", "Eff"),
+            larghezze = listOf(96, 28, 38, 38, 44, 36),
+            righe = righe.map { (nome, lista) ->
+                val c = lista.conteggio()
+                listOf(
+                    nome, "${c.totale}", c.perfetta.percento(), "${c[Valutazione.SUFFICIENTE]}",
+                    "${c[Valutazione.ERRORE] + c[Valutazione.SCARSA]}", c.efficienzaAttacco.percento(),
+                )
+            },
+        ),
+        nota = "Cambio palla: il primo attacco dopo la nostra ricezione; contrattacco: tutti gli altri. " +
+            "Prima o seconda linea secondo la zona in rotazione dell'attaccante. Le righe sull'alzata contano " +
+            "solo gli attacchi con l'alzata registrata subito prima. Rigioc. = rigiocato (!): coperto o rimandato facile.",
+    )
+}
+
+/** A chi va la palla: la quota di attacchi per ruolo, in generale, per ricezione e per rotazione. */
+private fun distribuzione(attacchi: List<AttaccoAnalizzato>): Sezione? {
+    if (attacchi.isEmpty()) return null
+    val gruppi = listOf(
+        "Schiacc." to setOf(Ruolo.SCHIACCIATORE),
+        "Opposto" to setOf(Ruolo.OPPOSTO),
+        "Centrali" to setOf(Ruolo.CENTRALE),
+        "Altri" to setOf(Ruolo.PALLEGGIATORE, Ruolo.LIBERO, null),
+    ).filter { (_, ruoli) -> attacchi.any { it.ruolo in ruoli } }
+    val cambioPalla = attacchi.filter { it.fase == FaseAttacco.CAMBIO_PALLA }
+    val righe = listOf(
+        "Tutti gli attacchi" to attacchi,
+        "Cambio palla" to cambioPalla,
+        "Contrattacco" to attacchi.filter { it.fase == FaseAttacco.CONTRATTACCO },
+    ) + listOf(
+        "Ricezione #" to setOf(Valutazione.PERFETTA),
+        "Ricezione +" to setOf(Valutazione.POSITIVA),
+        "Ricezione ! −" to setOf(Valutazione.SUFFICIENTE, Valutazione.NEGATIVA),
+    ).map { (nome, v) -> nome to cambioPalla.filter { it.ricezione in v } } +
+        attacchi.map { it.rotazione }.distinct().sorted().map { rot -> "In $rot" to attacchi.filter { it.rotazione == rot } }
+    return Sezione(
+        titolo = "Distribuzione dell'alzata",
+        tabella = Tabella(
+            intestazioni = listOf("", "Att.") + gruppi.map { it.first },
+            larghezze = listOf(96, 30) + gruppi.map { 62 },
+            righe = righe.filter { it.second.isNotEmpty() }.map { (nome, lista) ->
+                listOf(nome, "${lista.size}") + gruppi.map { (_, ruoli) ->
+                    val n = lista.count { it.ruolo in ruoli }
+                    if (n == 0) "" else "${Math.round(n * 100.0 / lista.size)}% · ${lista.filter { it.ruolo in ruoli }.conteggio().efficienzaAttacco.percento()}"
+                }
+            },
+        ),
+        nota = "In ogni riga la quota degli attacchi andati a ciascun ruolo e, dopo il punto, la loro efficienza. " +
+            "Le righe sulla ricezione contano solo il cambio palla con la ricezione registrata.",
+    )
 }
 
 /** Come sono nati i punti segnati senza azione, quando è stato indicato: " Errori loro: 2 in battuta…". */
