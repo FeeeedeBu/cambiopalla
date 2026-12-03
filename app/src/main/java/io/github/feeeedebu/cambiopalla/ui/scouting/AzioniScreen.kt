@@ -331,7 +331,7 @@ private fun DialogoModifica(
                 dismissButton = elimina,
             )
         }
-        TipoEvento.SOSTITUZIONE, TipoEvento.TIMEOUT, TipoEvento.CORREZIONE -> AlertDialog(
+        TipoEvento.SOSTITUZIONE, TipoEvento.TIMEOUT, TipoEvento.CORREZIONE, TipoEvento.LIBERO -> AlertDialog(
             onDismissRequest = onAnnulla,
             title = { Text("Eliminare?") },
             text = { Text(descrivi(e, perId).replaceFirstChar { it.uppercase() } + ".") },

@@ -23,7 +23,7 @@ fun Evento.punto(): Squadra? = when (tipo) {
     TipoEvento.AZIONE -> if (fondamentale != null && valutazione != null) esito(fondamentale, valutazione) else null
     TipoEvento.PUNTO_NOSTRO -> Squadra.NOI
     TipoEvento.PUNTO_AVVERSARIO -> Squadra.LORO
-    TipoEvento.SOSTITUZIONE, TipoEvento.TIMEOUT, TipoEvento.CORREZIONE -> null
+    TipoEvento.SOSTITUZIONE, TipoEvento.TIMEOUT, TipoEvento.CORREZIONE, TipoEvento.LIBERO -> null
 }
 
 /** Punti per vincere il set: si vince con almeno 2 punti di scarto. */
@@ -80,6 +80,10 @@ data class StatoSet(
     val scambio: List<Evento>,
     /** Set finito secondo il regolamento: va confermato prima di passare al successivo. */
     val vincitore: Squadra?,
+    /** Il libero che gioca adesso; null se non c'è. */
+    val libero: Long? = null,
+    /** true se il libero entra da solo al posto del centrale in seconda linea. */
+    val liberoAutomatico: Boolean = false,
 ) {
     val alServizio: Long? get() = if (battiamoNoi) inCampo[0] else null
 
@@ -137,9 +141,30 @@ data class StatoSet(
             timeoutLoro = 0,
             scambio = emptyList(),
             vincitore = null,
+            libero = set.libero1 ?: set.libero2,
+            liberoAutomatico = set.liberi.isNotEmpty(),
         )
     }
+
+    /**
+     * Il centrale che il libero sostituisce adesso: quello in seconda linea (zone 5, 6 e 1), tranne quando batte.
+     * Null se il libero non entra (spento, assente o senza centrali in seconda linea).
+     */
+    fun sostituitoDalLibero(ruoli: Map<Long, Ruolo>): Long? {
+        if (!liberoAutomatico || libero == null) return null
+        return SECONDA_LINEA.map { inCampo[it] }
+            .firstOrNull { id -> ruoli[id] == Ruolo.CENTRALE && !(battiamoNoi && id == inCampo[0]) }
+    }
+
+    /** I sei in campo davvero: come [inCampo], con il libero al posto del centrale che sostituisce. */
+    fun inCampoConLibero(ruoli: Map<Long, Ruolo>): List<Long> {
+        val fuori = sostituitoDalLibero(ruoli) ?: return inCampo
+        return inCampo.map { if (it == fuori) libero!! else it }
+    }
 }
+
+/** Indici di [StatoSet.inCampo] della seconda linea: zona 5, zona 6, zona 1. */
+private val SECONDA_LINEA = listOf(4, 5, 0)
 
 fun calcolaSet(set: SetPartita, eventi: List<Evento>, puntiPerVincere: Int): StatoSet =
     eventi.fold(StatoSet.iniziale(set)) { s, e -> s.applica(e, puntiPerVincere) }
@@ -178,6 +203,7 @@ internal fun StatoSet.applica(e: Evento, puntiPerVincere: Int): StatoSet {
             if (i < 0 || e.entraId == null) this
             else copy(inCampo = inCampo.toMutableList().also { it[i] = e.entraId }, cambi = cambi + (e.giocatoreId!! to e.entraId))
         }
+        e.tipo == TipoEvento.LIBERO -> copy(libero = e.giocatoreId, liberoAutomatico = e.nostro ?: true)
         e.tipo == TipoEvento.TIMEOUT -> if (e.nostro == true) copy(timeoutNoi = timeoutNoi + 1) else copy(timeoutLoro = timeoutLoro + 1)
         e.tipo == TipoEvento.CORREZIONE -> {
             val noi = e.puntiNoi ?: puntiNoi

@@ -102,6 +102,13 @@ enum class TipoEvento {
      * a chi indica [Evento.nostro] (true = battiamo noi) e ruota di [Evento.rotazioni] posizioni.
      */
     CORREZIONE,
+
+    /**
+     * Scelta sul libero, valida dal momento in cui si registra: [Evento.giocatoreId] è il libero che gioca,
+     * [Evento.nostro] true se entra da solo al posto del centrale in seconda linea, false se non entra.
+     * Nel database il tipo è salvato come testo: aggiungerlo non cambia lo schema.
+     */
+    LIBERO,
 }
 
 /**

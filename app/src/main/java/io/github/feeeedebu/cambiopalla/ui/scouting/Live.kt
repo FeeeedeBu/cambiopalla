@@ -53,6 +53,7 @@ import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
 import io.github.feeeedebu.cambiopalla.data.Evento
 import io.github.feeeedebu.cambiopalla.data.Fondamentale
 import io.github.feeeedebu.cambiopalla.data.Irregolarita
+import io.github.feeeedebu.cambiopalla.data.Ruolo
 import io.github.feeeedebu.cambiopalla.data.Squadra
 import io.github.feeeedebu.cambiopalla.data.StatoSet
 import io.github.feeeedebu.cambiopalla.data.TipoEvento
@@ -83,8 +84,17 @@ internal fun Live(
     LaunchedEffect(numeriAperti, f.ultimo?.id) { if (numeriAperti) vm.aggiornaNumeri(f.set) }
     val inPosti by impostazioni().postiDiGioco.collectAsStateWithLifecycle()
     val ruoli = remember(perId) { perId.mapValues { it.value.ruolo } }
+    // In campo il libero prende il posto del centrale in seconda linea (se non è stato detto che non entra).
+    val fuoriPerLibero = s.sostituitoDalLibero(ruoli)
+    val conLibero = s.inCampoConLibero(ruoli)
     // Nei posti di gioco ogni giocatore sta dove gioca il suo ruolo; altrimenti nella zona della rotazione.
-    val campo = if (inPosti) postiDiGioco(s.inCampo, ruoli, inRicezione = !s.battiamoNoi) else s.inCampo
+    // Chi fa il libero nel set gioca da libero anche se in rosa ha un altro ruolo.
+    val campo = if (inPosti) {
+        postiDiGioco(conLibero, ruoli + f.set.liberi.associateWith { Ruolo.LIBERO }, inRicezione = !s.battiamoNoi)
+    } else {
+        conLibero
+    }
+    var sceltaLibero by rememberSaveable { mutableStateOf(false) }
 
     // In palestra lo schermo non deve spegnersi durante il set.
     val view = LocalView.current
@@ -118,7 +128,7 @@ internal fun Live(
                             Casella(
                                 alto = null,
                                 numero = g?.numero?.toString() ?: "?",
-                                basso = (if (id == s.alServizio) "● " else "") + (g?.cognome ?: ""),
+                                basso = (if (id == s.alServizio) "● " else "") + (g?.cognome ?: "") + (if (id == s.libero) " (L)" else ""),
                                 evidenziata = true,
                                 selezionata = id == giocatore,
                                 altezza = 62,
@@ -128,14 +138,16 @@ internal fun Live(
                         }
                     }
                 }
-                val liberi = f.set.liberi.mapNotNull { perId[it] }
-                if (liberi.isNotEmpty()) {
+                if (f.set.liberi.isNotEmpty()) {
+                    // Fuori dal campo, ma a portata di tocco: il centrale sostituito (se il libero stavolta non è
+                    // entrato basta toccare lui) e i liberi che non sono in campo.
+                    val fuori = listOfNotNull(fuoriPerLibero) + f.set.liberi.filter { it !in conLibero }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        liberi.forEach { g ->
+                        fuori.take(2).mapNotNull { perId[it] }.forEach { g ->
                             Casella(
                                 alto = null,
                                 numero = g.numero.toString(),
-                                basso = "${g.cognome} (L)",
+                                basso = g.cognome + if (g.giocatoreId in f.set.liberi) " (L)" else " (fuori)",
                                 evidenziata = false,
                                 selezionata = g.giocatoreId == giocatore,
                                 altezza = 54,
@@ -143,7 +155,17 @@ internal fun Live(
                                 onClick = { vm.scegliGiocatore(g.giocatoreId) },
                             )
                         }
-                        if (liberi.size == 1) Spacer(Modifier.weight(1f))
+                        repeat(2 - fuori.take(2).size) { Spacer(Modifier.weight(1f)) }
+                        Casella(
+                            // Due righe come le altre caselle: in tre il testo in basso non ci stava.
+                            alto = null,
+                            numero = if (s.liberoAutomatico) s.libero?.let { perId[it]?.numero?.toString() } ?: "–" else "–",
+                            basso = if (s.liberoAutomatico) "Libero: entra" else "Libero: fuori",
+                            evidenziata = s.liberoAutomatico,
+                            altezza = 54,
+                            modifier = Modifier.weight(0.8f),
+                            onClick = { sceltaLibero = true },
+                        )
                     }
                 }
 
@@ -254,6 +276,16 @@ internal fun Live(
             dismissButton = { TextButton(onClick = { vm.timeout(f.set, false); dialogo = null; numeriAperti = true }) { Text("Loro") } },
         )
         null -> {}
+    }
+
+    if (sceltaLibero) {
+        DialogoLibero(
+            stato = s,
+            liberi = f.set.liberi.mapNotNull { perId[it] },
+            centrale = fuoriPerLibero?.let { perId[it] },
+            onScelta = { id, entra -> vm.libero(f.set, id, entra); sceltaLibero = false },
+            onAnnulla = { sceltaLibero = false },
+        )
     }
 
     if (numeriAperti) {
@@ -421,6 +453,52 @@ private fun DialogoCambio(
     )
 }
 
+/**
+ * Chi fa il libero da adesso in poi: un libero che entra da solo al posto del centrale in seconda linea,
+ * oppure nessuno (per esempio se l'allenatore tiene in campo il centrale). Vale finché non si cambia.
+ */
+@Composable
+private fun DialogoLibero(
+    stato: StatoSet,
+    liberi: List<ConvocatoInCampo>,
+    centrale: ConvocatoInCampo?,
+    onScelta: (liberoId: Long?, entra: Boolean) -> Unit,
+    onAnnulla: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onAnnulla,
+        title = { Text("Libero") },
+        text = {
+            Column {
+                Text(
+                    "Il libero entra da solo al posto del centrale in seconda linea, tranne quando il centrale batte. " +
+                        "La scelta vale da adesso in poi, finché non la cambi.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                liberi.forEach { g ->
+                    val attivo = stato.liberoAutomatico && stato.libero == g.giocatoreId
+                    ListItem(
+                        modifier = Modifier.clickable { onScelta(g.giocatoreId, true) },
+                        leadingContent = { NumeroMaglia(g.numero) },
+                        supportingContent = { Text(if (attivo) "in campo per i centrali (scelta attuale)" else "entra per i centrali") },
+                    ) { Text("${g.cognome} ${g.nome}".trim(), fontWeight = if (attivo) FontWeight.Bold else FontWeight.Normal) }
+                }
+                ListItem(
+                    modifier = Modifier.clickable { onScelta(stato.libero, false) },
+                    supportingContent = {
+                        Text(
+                            if (!stato.liberoAutomatico) "scelta attuale"
+                            else centrale?.let { "resta in campo ${it.numero} ${it.cognome}" } ?: "i centrali restano in campo",
+                        )
+                    },
+                ) { Text("Il libero non entra", fontWeight = if (!stato.liberoAutomatico) FontWeight.Bold else FontWeight.Normal) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onAnnulla) { Text("Chiudi") } },
+    )
+}
+
 @Composable
 private fun RigaCambio(g: ConvocatoInCampo, nota: String?, regolare: Boolean, onClick: () -> Unit) {
     ListItem(
@@ -452,6 +530,7 @@ internal fun descrivi(e: Evento?, perId: Map<Long, ConvocatoInCampo>): String {
         TipoEvento.PUNTO_AVVERSARIO -> "punto avversario"
         TipoEvento.SOSTITUZIONE -> "cambio, esce ${nome(e.giocatoreId)}, entra ${nome(e.entraId)}"
         TipoEvento.TIMEOUT -> if (e.nostro == true) "timeout nostro" else "timeout avversario"
+        TipoEvento.LIBERO -> if (e.nostro == false) "il libero non entra" else "libero in campo: ${nome(e.giocatoreId)}"
         TipoEvento.CORREZIONE -> "correzione: ${e.puntiNoi}–${e.puntiLoro}, " + (if (e.nostro == true) "battiamo noi" else "battono loro") +
             (e.rotazioni ?: 0).let { giri ->
                 if (giri == 0) "" else ", ruotato di ${kotlin.math.abs(giri)} " + if (giri > 0) "avanti" else "indietro"

@@ -182,6 +182,10 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
     fun sostituzione(set: SetPartita, esce: Long, entra: Long) =
         registra(set, Evento(setId = set.id, tipo = TipoEvento.SOSTITUZIONE, giocatoreId = esce, entraId = entra))
 
+    /** Da adesso gioca [liberoId] al posto del centrale in seconda linea ([entra]), oppure il libero non entra. */
+    fun libero(set: SetPartita, liberoId: Long?, entra: Boolean) =
+        registra(set, Evento(setId = set.id, tipo = TipoEvento.LIBERO, giocatoreId = liberoId, nostro = entra))
+
     fun timeout(set: SetPartita, nostro: Boolean) =
         registra(set, Evento(setId = set.id, tipo = TipoEvento.TIMEOUT, nostro = nostro))
 
