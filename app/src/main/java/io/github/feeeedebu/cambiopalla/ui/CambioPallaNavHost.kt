@@ -20,6 +20,7 @@ import io.github.feeeedebu.cambiopalla.ui.scouting.ScoutingScreen
 import io.github.feeeedebu.cambiopalla.ui.rosa.GiocatoreScreen
 import io.github.feeeedebu.cambiopalla.ui.rosa.RosaScreen
 import io.github.feeeedebu.cambiopalla.ui.stagioni.StagioniScreen
+import io.github.feeeedebu.cambiopalla.ui.statistiche.StatisticheScreen
 
 private object Rotte {
     const val HOME = "home"
@@ -36,6 +37,7 @@ private object Rotte {
     const val SCOUTING = "scouting/{stagioneId}/{partitaId}"
     const val REPORT = "report/{partitaId}"
     const val AZIONI = "azioni/{partitaId}/{setId}"
+    const val STATISTICHE = "statistiche/{stagioneId}"
 
     fun rosa(stagioneId: Long) = "rosa/$stagioneId"
 
@@ -51,6 +53,7 @@ private object Rotte {
     fun scouting(stagioneId: Long, partitaId: Long) = "scouting/$stagioneId/$partitaId"
     fun report(partitaId: Long) = "report/$partitaId"
     fun azioni(partitaId: Long, setId: Long) = "azioni/$partitaId/$setId"
+    fun statistiche(stagioneId: Long) = "statistiche/$stagioneId"
 }
 
 @Composable
@@ -64,6 +67,7 @@ fun CambioPallaNavHost() {
                 onApriImpostazioni = { nav.navigate(Rotte.IMPOSTAZIONI) },
                 onApriRosa = { nav.navigate(Rotte.rosa(it)) },
                 onApriCalendario = { nav.navigate(Rotte.calendario(it)) },
+                onApriStatistiche = { nav.navigate(Rotte.statistiche(it)) },
                 onScouting = { stagioneId, partitaId -> nav.navigate(Rotte.scouting(stagioneId, partitaId)) },
             )
         }
@@ -162,6 +166,9 @@ fun CambioPallaNavHost() {
                 setId = voce.arguments!!.getLong("setId"),
                 onIndietro = { nav.popBackStack() },
             )
+        }
+        composable(Rotte.STATISTICHE, arguments = listOf(argId("stagioneId"))) { voce ->
+            StatisticheScreen(stagioneId = voce.arguments!!.getLong("stagioneId"), onIndietro = { nav.popBackStack() })
         }
         composable(Rotte.REPORT, arguments = listOf(argId("partitaId"))) { voce ->
             ReportScreen(partitaId = voce.arguments!!.getLong("partitaId"), onIndietro = { nav.popBackStack() })

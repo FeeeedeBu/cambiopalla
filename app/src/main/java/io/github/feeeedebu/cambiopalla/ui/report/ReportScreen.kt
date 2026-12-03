@@ -156,13 +156,13 @@ fun ReportScreen(
                 Text("Nessun set registrato con lo scouting.", textAlign = TextAlign.Center)
             }
             r == null -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator() }
-            else -> Contenuto(r, Modifier.padding(padding))
+            else -> VistaReport(r, Modifier.padding(padding))
         }
     }
 }
 
 @Composable
-private fun Contenuto(r: Report, modifier: Modifier) {
+internal fun VistaReport(r: Report, modifier: Modifier) {
     val context = LocalContext.current
     val scuro = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val stile = remember(scuro) {
@@ -193,14 +193,14 @@ private fun Intestazione(r: Report) {
             Text(r.titolo, style = MaterialTheme.typography.headlineSmall)
             Text(r.dettagli, style = MaterialTheme.typography.bodySmall, color = colori.testo.copy(alpha = 0.85f))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("${r.setNoi}–${r.setLoro}", style = MaterialTheme.typography.displayMedium, color = colori.numeri)
+                Text(r.grande, style = MaterialTheme.typography.displayMedium, color = colori.numeri)
                 Text(r.esito.uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                r.parziali.forEachIndexed { i, p ->
+                r.parziali.forEach { p ->
                     Surface(color = colori.testo.copy(alpha = 0.16f), shape = RoundedCornerShape(50)) {
                         Text(
-                            "Set ${i + 1}  $p",
+                            p,
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         )

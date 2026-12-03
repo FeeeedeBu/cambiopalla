@@ -194,5 +194,26 @@ fun analizzaPartita(
     return AnalisiPartita(giocatori, scambi, nostri, loro, andamenti)
 }
 
+/**
+ * Più partite messe insieme, per le statistiche di stagione: si sommano i tocchi e i set giocati di ogni giocatore
+ * e si mettono in fila gli scambi. L'andamento punto per punto resta della singola partita.
+ */
+fun unisci(analisi: List<AnalisiPartita>): AnalisiPartita {
+    val giocatori = analisi.flatMap { it.giocatori }.groupBy { it.giocatoreId }.map { (id, lista) ->
+        StatGiocatore(
+            giocatoreId = id,
+            fondamentali = Fondamentale.entries.associateWith { f -> lista.fold(Conteggio()) { acc, g -> acc + g.di(f) } }
+                .filterValues { it.totale > 0 },
+            setGiocati = lista.sumOf { it.setGiocati },
+        )
+    }
+    return AnalisiPartita(
+        giocatori = giocatori,
+        scambi = analisi.flatMap { it.scambi },
+        puntiNostriGenerici = analisi.sumOf { it.puntiNostriGenerici },
+        puntiLoroGenerici = analisi.sumOf { it.puntiLoroGenerici },
+    )
+}
+
 /** "54%" oppure "–" se non c'è nulla da contare. */
 fun Double?.percento(): String = this?.let { "${Math.round(it * 100)}%" } ?: "–"

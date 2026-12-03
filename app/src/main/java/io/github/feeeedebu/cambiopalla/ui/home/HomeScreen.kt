@@ -56,6 +56,7 @@ fun HomeScreen(
     onApriImpostazioni: () -> Unit,
     onApriRosa: (stagioneId: Long) -> Unit,
     onApriCalendario: (stagioneId: Long) -> Unit,
+    onApriStatistiche: (stagioneId: Long) -> Unit,
     onScouting: (stagioneId: Long, partitaId: Long) -> Unit,
     vm: HomeViewModel = viewModel { HomeViewModel(database()) },
 ) {
@@ -79,7 +80,7 @@ fun HomeScreen(
                 CircularProgressIndicator()
             }
             HomeStato.NessunaStagione -> PrimaStagione(padding, onCrea = vm::creaStagione)
-            is HomeStato.ConStagione -> Riepilogo(s, padding, onApriStagioni, onApriRosa, onApriCalendario, onScouting)
+            is HomeStato.ConStagione -> Riepilogo(s, padding, onApriStagioni, onApriRosa, onApriCalendario, onApriStatistiche, onScouting)
         }
     }
 }
@@ -120,6 +121,7 @@ private fun Riepilogo(
     onApriStagioni: () -> Unit,
     onApriRosa: (Long) -> Unit,
     onApriCalendario: (Long) -> Unit,
+    onApriStatistiche: (Long) -> Unit,
     onScouting: (Long, Long) -> Unit,
 ) {
     Column(
@@ -164,6 +166,12 @@ private fun Riepilogo(
                 else -> "Tocca per vedere il calendario"
             },
             onClick = { onApriCalendario(s.stagione.id) },
+        )
+        Scheda(
+            etichetta = "Statistiche",
+            titolo = "La stagione in numeri",
+            dettaglio = "Partita dopo partita, giocatori, precedenti e confronto tra due partite",
+            onClick = { onApriStatistiche(s.stagione.id) },
         )
         Spacer(Modifier.height(8.dp))
         Button(
