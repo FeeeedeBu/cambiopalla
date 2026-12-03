@@ -364,7 +364,7 @@ private fun Risultato(
                 TextButton(onClick = { onApriAzioni(it.id) }) { Text("Correggi") }
             }
         }
-        Button(onClick = onApriReport, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Report e condivisione PDF") }
+        Button(onClick = onApriReport, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Report e condivisione") }
         TextButton(onClick = onIndietro, modifier = Modifier.fillMaxWidth()) { Text("Fatto") }
     }
 }

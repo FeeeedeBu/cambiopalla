@@ -35,6 +35,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -124,12 +126,12 @@ fun ReportScreen(
     val r = vm.report
     var preparando by rememberSaveable { mutableStateOf(false) }
 
-    fun condividi(report: Report) {
+    fun condividi(report: Report, formato: FormatoFile) {
         preparando = true
         scope.launch {
-            val file = withContext(Dispatchers.IO) { scriviPdf(context, report) }
+            val file = withContext(Dispatchers.IO) { scriviFile(context, report, formato) }
             preparando = false
-            condividiPdf(context, file, report.titolo)
+            condividi(context, file, formato, report.titolo)
         }
     }
 
@@ -142,10 +144,11 @@ fun ReportScreen(
                 },
                 actions = {
                     if (r != null) {
-                        Button(onClick = { condividi(r) }, enabled = !preparando, modifier = Modifier.padding(end = 8.dp)) {
-                            Icon(Icons.Filled.Share, contentDescription = null)
-                            Text("PDF", modifier = Modifier.padding(start = 6.dp))
-                        }
+                        MenuCondividi(
+                            formati = listOf(FormatoFile.PDF, FormatoFile.EXCEL, FormatoFile.IMMAGINE),
+                            abilitato = !preparando,
+                            onScelta = { condividi(r, it) },
+                        )
                     }
                 },
             )
@@ -157,6 +160,45 @@ fun ReportScreen(
             }
             r == null -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator() }
             else -> VistaReport(r, Modifier.padding(padding))
+        }
+    }
+}
+
+/** Il pulsante Condividi del report, con la scelta del formato. */
+@Composable
+internal fun MenuCondividi(formati: List<FormatoFile>, abilitato: Boolean, onScelta: (FormatoFile) -> Unit) {
+    var aperto by remember { mutableStateOf(false) }
+    Box(Modifier.padding(end = 8.dp)) {
+        Button(onClick = { aperto = true }, enabled = abilitato) {
+            Icon(Icons.Filled.Share, contentDescription = null)
+            Text("Condividi", modifier = Modifier.padding(start = 6.dp))
+        }
+        DropdownMenu(expanded = aperto, onDismissRequest = { aperto = false }) {
+            formati.forEach { f ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(
+                                when (f) {
+                                    FormatoFile.PDF -> "Report PDF"
+                                    FormatoFile.EXCEL -> "Tabelle Excel"
+                                    FormatoFile.IMMAGINE -> "Immagine del risultato"
+                                },
+                            )
+                            Text(
+                                when (f) {
+                                    FormatoFile.PDF -> "Il report completo, da leggere o stampare"
+                                    FormatoFile.EXCEL -> "Tutti i numeri, per rifare conti e grafici"
+                                    FormatoFile.IMMAGINE -> "Risultato e parziali, per il gruppo o i social"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
+                    onClick = { aperto = false; onScelta(f) },
+                )
+            }
         }
     }
 }

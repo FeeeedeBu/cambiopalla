@@ -12,12 +12,17 @@ import androidx.core.content.res.ResourcesCompat
 import io.github.feeeedebu.cambiopalla.R
 import java.io.File
 
+/** Un file nuovo nella cartella condivisibile della cache, che tiene un solo file alla volta. */
+internal fun fileDaCondividere(context: Context, nome: String): File {
+    val cartella = File(context.cacheDir, "report").apply { mkdirs() }
+    // I vecchi file non servono più dopo la condivisione.
+    cartella.listFiles()?.forEach { it.delete() }
+    return File(cartella, nome)
+}
+
 /** Scrive il report in un PDF A4 verticale nella cache dell'app. */
 fun scriviPdf(context: Context, report: Report): File {
-    val cartella = File(context.cacheDir, "report").apply { mkdirs() }
-    // Un solo report alla volta nella cache: i vecchi non servono più dopo la condivisione.
-    cartella.listFiles()?.forEach { it.delete() }
-    val file = File(cartella, "${report.nomeFile}.pdf")
+    val file = fileDaCondividere(context, "${report.nomeFile}.pdf")
     val doc = PdfDocument()
     Impaginatore(context, doc).apply {
         disegna(report)
@@ -28,15 +33,36 @@ fun scriviPdf(context: Context, report: Report): File {
     return file
 }
 
-/** Apre il menu Condividi di Android (WhatsApp, Telegram, email, Drive…) con il PDF. */
-fun condividiPdf(context: Context, file: File, titolo: String) {
+/** Scrive il report come cartella di lavoro Excel nella cache dell'app. */
+fun scriviExcel(context: Context, report: Report): File {
+    val file = fileDaCondividere(context, "${report.nomeFile}.xlsx")
+    file.outputStream().use { scriviXlsx(report, it) }
+    return file
+}
+
+/** Tipi dei file che si condividono dal report. */
+enum class FormatoFile(val estensione: String, val mime: String) {
+    PDF("pdf", "application/pdf"),
+    EXCEL("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    IMMAGINE("png", "image/png"),
+}
+
+/** Apre il menu Condividi di Android (WhatsApp, Telegram, email, Drive…) con il file del report. */
+fun condividi(context: Context, file: File, formato: FormatoFile, titolo: String) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.report", file)
     val invio = Intent(Intent.ACTION_SEND)
-        .setType("application/pdf")
+        .setType(formato.mime)
         .putExtra(Intent.EXTRA_STREAM, uri)
         .putExtra(Intent.EXTRA_SUBJECT, titolo)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(invio, "Condividi il report"))
+    context.startActivity(Intent.createChooser(invio, if (formato == FormatoFile.IMMAGINE) "Condividi il risultato" else "Condividi il report"))
+}
+
+/** Scrive il file nel [formato] richiesto, fuori dal thread principale. */
+fun scriviFile(context: Context, report: Report, formato: FormatoFile): File = when (formato) {
+    FormatoFile.PDF -> scriviPdf(context, report)
+    FormatoFile.EXCEL -> scriviExcel(context, report)
+    FormatoFile.IMMAGINE -> scriviImmagine(context, report)
 }
 
 private const val LARGHEZZA = 595
