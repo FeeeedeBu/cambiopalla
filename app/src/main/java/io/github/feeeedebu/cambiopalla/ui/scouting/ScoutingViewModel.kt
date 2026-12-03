@@ -16,11 +16,16 @@ import io.github.feeeedebu.cambiopalla.data.StatoPartita
 import io.github.feeeedebu.cambiopalla.data.StatoSet
 import io.github.feeeedebu.cambiopalla.data.TipoEvento
 import io.github.feeeedebu.cambiopalla.data.Valutazione
+import io.github.feeeedebu.cambiopalla.data.analizzaPartita
 import io.github.feeeedebu.cambiopalla.data.battiamoNoiProposto
 import io.github.feeeedebu.cambiopalla.data.calcolaSet
+import io.github.feeeedebu.cambiopalla.data.numeriTimeout
 import io.github.feeeedebu.cambiopalla.data.partitaFinita
 import io.github.feeeedebu.cambiopalla.data.puntiDelSet
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -183,6 +188,27 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
     fun annulla(set: SetPartita) {
         azzeraScelte()
         viewModelScope.launch { scouting.ultimoEvento(set.id)?.let { scouting.eliminaEvento(it) } }
+    }
+
+    /** I numeri del pannello time-out; null finché non sono stati calcolati. */
+    var numeri by mutableStateOf<NumeriLive?>(null)
+        private set
+
+    /** Ricalcola i numeri del set [aperto] e dell'intera partita dagli eventi salvati. */
+    fun aggiornaNumeri(aperto: SetPartita) {
+        val comp = competizioneCaricata ?: return
+        viewModelScope.launch {
+            val set = scouting.set(partitaId).first()
+            val eventi = set.associate { it.id to scouting.eventi(it.id).first() }
+            val ruoli = convocati.value.associate { it.giocatoreId to it.ruolo }
+            val questo = set.firstOrNull { it.id == aperto.id } ?: aperto
+            numeri = withContext(Dispatchers.Default) {
+                NumeriLive(
+                    set = numeriTimeout(analizzaPartita(listOf(questo), eventi, ruoli, comp)),
+                    partita = numeriTimeout(analizzaPartita(set, eventi, ruoli, comp)),
+                )
+            }
+        }
     }
 
     fun chiudiSet(live: FaseScouting.Live) {
