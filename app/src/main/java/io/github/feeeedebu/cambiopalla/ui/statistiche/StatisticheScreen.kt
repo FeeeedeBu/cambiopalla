@@ -52,8 +52,10 @@ import io.github.feeeedebu.cambiopalla.ui.report.Report
 import io.github.feeeedebu.cambiopalla.ui.report.VistaReport
 import io.github.feeeedebu.cambiopalla.ui.report.componiConfronto
 import io.github.feeeedebu.cambiopalla.ui.report.componiReportStagione
-import io.github.feeeedebu.cambiopalla.ui.report.condividiPdf
-import io.github.feeeedebu.cambiopalla.ui.report.scriviPdf
+import io.github.feeeedebu.cambiopalla.ui.report.FormatoFile
+import io.github.feeeedebu.cambiopalla.ui.report.MenuCondividi
+import io.github.feeeedebu.cambiopalla.ui.report.condividi
+import io.github.feeeedebu.cambiopalla.ui.report.scriviFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -189,21 +191,18 @@ fun StatisticheScreen(
                 },
                 actions = {
                     if (r != null) {
-                        Button(
-                            onClick = {
+                        MenuCondividi(
+                            formati = listOf(FormatoFile.PDF, FormatoFile.EXCEL),
+                            abilitato = !preparando,
+                            onScelta = { formato ->
                                 preparando = true
                                 scope.launch {
-                                    val file = withContext(Dispatchers.IO) { scriviPdf(context, r) }
+                                    val file = withContext(Dispatchers.IO) { scriviFile(context, r, formato) }
                                     preparando = false
-                                    condividiPdf(context, file, r.titolo)
+                                    condividi(context, file, formato, r.titolo)
                                 }
                             },
-                            enabled = !preparando,
-                            modifier = Modifier.padding(end = 8.dp),
-                        ) {
-                            Icon(Icons.Filled.Share, contentDescription = null)
-                            Text("PDF", modifier = Modifier.padding(start = 6.dp))
-                        }
+                        )
                     }
                 },
             )
