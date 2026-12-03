@@ -2,17 +2,22 @@
 
 App Android per lo scouting delle partite di pallavolo della propria squadra: si registrano le azioni in diretta dal telefono (giocatore → fondamentale → valutazione) e a fine set e fine gara si ottengono report in PDF da condividere su WhatsApp o qualsiasi altra app.
 
-> Le funzioni qui sotto ci sono già; i report di girone, giocatore e stagione arriveranno dopo.
-
 ## Funzioni principali
 
 - Rosa della stagione, con numeri di maglia scelti partita per partita
 - Stagioni, competizioni, gironi e amichevoli
+- Import del calendario da CSV o Excel, anche quello di tutto il girone (si tengono solo le nostre partite)
 - Scouting live di battuta, ricezione, attacco, muro, difesa e alzata, con punteggio e rotazioni automatici
+- Libero automatico al posto del centrale in seconda linea, con la possibilità di dire che stavolta non entra
+- Come è nato il punto (errore o fallo loro, attacco, ace, muro…) con un tocco dopo "Punto noi" / "Punto loro"
+- Rotazione avversaria: si indica dove parte il loro palleggiatore e l'app la segue da sola
+- Pannello dei numeri per il time-out: rotazione critica, chi sta regalando punti, ultimi scambi
 - Cambi controllati secondo il regolamento: 6 per set, la riserva entra una volta e rientra solo il titolare che ha sostituito (quelli eccezionali si registrano lo stesso, con un avviso)
 - Correzioni anche a partita finita: si modifica o elimina qualsiasi azione e si allinea il punteggio al referto
-- Report di fine gara (e tra un set e l'altro): tabellino per giocatore, side-out, break-point, resa per rotazione
-- Condivisione dei PDF con il menu Condividi di Android
+- Report di fine gara (e tra un set e l'altro): tabellino per giocatore, side-out, break-point, resa per rotazione,
+  attacco in cambio palla e contrattacco, distribuzione dell'alzata, rotazione avversaria
+- Statistiche di stagione: totali, partita dopo partita, filtri per competizione, avversario e giocatore, confronto tra due partite
+- Condivisione con il menu Condividi di Android: report in PDF, tabelle in Excel, immagine del risultato
 - Funziona senza rete: i dati restano sul telefono
 - Backup completo su file (telefono, Drive, email) e ripristino
 

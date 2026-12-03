@@ -70,6 +70,7 @@ fun CalendarioScreen(
     onApriCompetizioni: () -> Unit,
     onNuovaCompetizione: () -> Unit,
     onApriPartita: (partitaId: Long) -> Unit,
+    onImporta: () -> Unit,
     vm: CalendarioViewModel = viewModel(key = "calendario-$stagioneId") { CalendarioViewModel(database(), stagioneId) },
 ) {
     val partite by vm.partite.collectAsStateWithLifecycle()
@@ -85,7 +86,10 @@ fun CalendarioScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Indietro")
                     }
                 },
-                actions = { TextButton(onClick = onApriCompetizioni) { Text("Competizioni") } },
+                actions = {
+                    TextButton(onClick = onImporta) { Text("Importa") }
+                    TextButton(onClick = onApriCompetizioni) { Text("Competizioni") }
+                },
             )
         },
         floatingActionButton = {
