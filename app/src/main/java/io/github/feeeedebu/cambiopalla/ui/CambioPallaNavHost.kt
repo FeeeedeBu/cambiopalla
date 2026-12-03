@@ -13,6 +13,7 @@ import io.github.feeeedebu.cambiopalla.ui.calendario.CompetizioniScreen
 import io.github.feeeedebu.cambiopalla.ui.calendario.PartitaScreen
 import io.github.feeeedebu.cambiopalla.ui.convocazioni.ConvocazioniScreen
 import io.github.feeeedebu.cambiopalla.ui.home.HomeScreen
+import io.github.feeeedebu.cambiopalla.ui.impostazioni.ImpostazioniScreen
 import io.github.feeeedebu.cambiopalla.ui.report.ReportScreen
 import io.github.feeeedebu.cambiopalla.ui.scouting.AzioniScreen
 import io.github.feeeedebu.cambiopalla.ui.scouting.ScoutingScreen
@@ -24,6 +25,7 @@ private object Rotte {
     const val HOME = "home"
     const val STAGIONI = "stagioni"
     const val BACKUP = "backup"
+    const val IMPOSTAZIONI = "impostazioni"
     const val ROSA = "rosa/{stagioneId}"
     const val GIOCATORE = "giocatore/{stagioneId}/{giocatoreId}"
     const val CALENDARIO = "calendario/{stagioneId}"
@@ -59,6 +61,7 @@ fun CambioPallaNavHost() {
             HomeScreen(
                 onApriStagioni = { nav.navigate(Rotte.STAGIONI) },
                 onApriBackup = { nav.navigate(Rotte.BACKUP) },
+                onApriImpostazioni = { nav.navigate(Rotte.IMPOSTAZIONI) },
                 onApriRosa = { nav.navigate(Rotte.rosa(it)) },
                 onApriCalendario = { nav.navigate(Rotte.calendario(it)) },
                 onScouting = { stagioneId, partitaId -> nav.navigate(Rotte.scouting(stagioneId, partitaId)) },
@@ -66,6 +69,9 @@ fun CambioPallaNavHost() {
         }
         composable(Rotte.BACKUP) {
             BackupScreen(onIndietro = { nav.popBackStack() })
+        }
+        composable(Rotte.IMPOSTAZIONI) {
+            ImpostazioniScreen(onIndietro = { nav.popBackStack() })
         }
         composable(Rotte.STAGIONI) {
             StagioniScreen(onIndietro = { nav.popBackStack() })

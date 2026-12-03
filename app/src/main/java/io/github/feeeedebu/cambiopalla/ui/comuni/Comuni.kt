@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -25,10 +26,15 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
 import io.github.feeeedebu.cambiopalla.CambioPallaApp
 import io.github.feeeedebu.cambiopalla.data.CambioPallaDatabase
+import io.github.feeeedebu.cambiopalla.data.Impostazioni
 
 /** Il database dell'app, da usare negli initializer dei ViewModel. */
 fun CreationExtras.database(): CambioPallaDatabase =
     (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as CambioPallaApp).database
+
+/** Le preferenze dell'app, lette dalle schermate. */
+@Composable
+fun impostazioni(): Impostazioni = (LocalContext.current.applicationContext as CambioPallaApp).impostazioni
 
 /** Dialogo con un campo di testo, per creare o rinominare una stagione. */
 @Composable
