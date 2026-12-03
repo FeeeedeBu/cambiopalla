@@ -1,0 +1,299 @@
+/* Sito di Cambio Palla: i colori e i caratteri dell'app (grafica "Giovanile"). */
+
+@font-face {
+  font-family: "Fredoka";
+  src: url("fonts/fredoka.ttf") format("truetype");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Nunito";
+  src: url("fonts/nunito.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+:root {
+  --viola: #5B3FD9;
+  --viola-scuro: #3F27A8;
+  --viola-chiaro: #ECE8FF;
+  --sole: #FFC83D;
+  --menta: #3DDBB0;
+  --menta-chiaro: #D9F7EE;
+  --corallo: #FF7A59;
+  --sfondo: #F7F5FF;
+  --carta: #FFFFFF;
+  --testo: #1F1A3D;
+  --tenue: #5C5675;
+  --bordo: #DCD6F5;
+  --raggio: 22px;
+  --larghezza: 1080px;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--sfondo);
+  color: var(--testo);
+  font: 400 17px/1.6 "Nunito", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: "Fredoka", "Nunito", system-ui, sans-serif;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--testo);
+}
+
+a { color: var(--viola); text-underline-offset: 3px; }
+a:hover { color: var(--viola-scuro); }
+
+img { max-width: 100%; height: auto; }
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--viola-chiaro);
+  padding: 0.1em 0.35em;
+  border-radius: 6px;
+}
+
+/* --- Barra in alto --- */
+
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(247, 245, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--bordo);
+}
+
+.barra-dentro {
+  max-width: var(--larghezza);
+  margin: 0 auto;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.marchio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--testo);
+  font-family: "Fredoka", sans-serif;
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+.barra nav { display: flex; align-items: center; gap: 18px; }
+.barra nav a { text-decoration: none; font-weight: 700; color: var(--testo); }
+.barra nav a:hover, .barra nav a[aria-current="page"] { color: var(--viola); }
+
+/* --- Bottoni --- */
+
+.bottone {
+  display: inline-block;
+  background: var(--viola);
+  color: #fff !important;
+  text-decoration: none;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 12px 26px;
+  transition: background 0.15s, transform 0.15s;
+}
+.bottone:hover { background: var(--viola-scuro); transform: translateY(-1px); }
+.bottone.piccolo { padding: 7px 18px; font-size: 0.95rem; }
+.bottone.grande { padding: 15px 30px; font-size: 1.1rem; }
+.bottone.secondario { background: var(--carta); color: var(--viola) !important; box-shadow: inset 0 0 0 2px var(--viola); }
+.bottone.secondario:hover { background: var(--viola-chiaro); }
+
+/* --- Home: apertura --- */
+
+.eroe {
+  background: linear-gradient(160deg, var(--viola) 0%, #4A2FC4 60%, var(--viola-scuro) 100%);
+  color: #fff;
+  overflow: hidden;
+}
+
+.eroe-dentro {
+  max-width: var(--larghezza);
+  margin: 0 auto;
+  padding: 56px 20px 0;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 40px;
+  align-items: end;
+}
+
+.eroe-testo { padding-bottom: 56px; }
+.eroe-logo { display: block; margin-bottom: 18px; }
+.eroe h1 { color: #fff; font-size: clamp(2.1rem, 4.5vw, 3.3rem); margin: 0 0 18px; }
+.eroe .sottotitolo { font-size: 1.2rem; color: rgba(255, 255, 255, 0.9); margin: 0 0 28px; max-width: 34em; }
+.eroe .azioni { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 18px; }
+.eroe .bottone { background: var(--sole); color: var(--testo) !important; }
+.eroe .bottone:hover { background: #FFD666; }
+.eroe .bottone.secondario { background: transparent; color: #fff !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85); }
+.eroe .bottone.secondario:hover { background: rgba(255, 255, 255, 0.12); }
+.eroe .nota { font-size: 0.95rem; color: rgba(255, 255, 255, 0.78); margin: 0; }
+
+.eroe-telefono { display: flex; justify-content: center; }
+.eroe-telefono .telefono {
+  width: 300px;
+  border-radius: 34px 34px 0 0;
+  border-bottom: 0;
+  margin-bottom: -4px;
+}
+
+/* --- Home: vetrina --- */
+
+.telefono {
+  border: 8px solid #1F1A3D;
+  border-radius: 34px;
+  background: #1F1A3D;
+  box-shadow: 0 18px 40px rgba(31, 26, 61, 0.25);
+}
+
+.quadrata {
+  border-radius: 24px;
+  box-shadow: 0 18px 40px rgba(31, 26, 61, 0.25);
+}
+
+.vetrina {
+  max-width: var(--larghezza);
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+}
+
+.riga {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 48px;
+  align-items: center;
+  padding: 48px 0;
+  border-bottom: 1px solid var(--bordo);
+}
+.riga.inversa { grid-template-columns: auto 1fr; }
+.riga.inversa .riga-testo { order: 2; }
+.riga h2 { font-size: 2rem; margin: 0 0 14px; }
+.riga p, .riga li { color: var(--tenue); font-size: 1.08rem; }
+.riga ul { padding-left: 1.2em; }
+.riga li { margin-bottom: 6px; }
+.riga li::marker { color: var(--viola); }
+
+.coppia { display: flex; align-items: center; gap: 20px; }
+.coppia img { width: 230px; }
+
+.passi, .dati {
+  background: var(--carta);
+  border: 2px solid var(--bordo);
+  border-radius: var(--raggio);
+  padding: 32px 36px;
+  margin-top: 48px;
+}
+.passi h2, .dati h2 { margin-top: 0; font-size: 1.9rem; }
+.passi ol { padding-left: 1.3em; margin: 0; }
+.passi li { margin-bottom: 14px; color: var(--tenue); }
+.passi li strong { color: var(--testo); }
+.passi li::marker { font-family: "Fredoka", sans-serif; font-weight: 700; color: var(--viola); }
+.dati { background: var(--menta-chiaro); border-color: transparent; }
+.dati p { margin: 0; font-size: 1.08rem; }
+
+/* --- Pagine (il manuale) --- */
+
+.pagina {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 20px 56px;
+}
+
+.pagina h1 { font-size: clamp(2rem, 4vw, 2.7rem); margin: 8px 0 18px; }
+.pagina h2 {
+  font-size: 1.75rem;
+  margin: 56px 0 14px;
+  padding-top: 18px;
+  border-top: 2px solid var(--bordo);
+  scroll-margin-top: 80px;
+}
+.pagina h3 { font-size: 1.3rem; margin: 32px 0 10px; color: var(--viola); scroll-margin-top: 80px; }
+.pagina p, .pagina li { max-width: 70ch; }
+.pagina li { margin-bottom: 4px; }
+.pagina li::marker { color: var(--viola); }
+
+/* Le schermate del manuale: affiancate, con la cornice da telefono. */
+.pagina p > img[src*="img/"] {
+  border: 6px solid #1F1A3D;
+  border-radius: 26px;
+  background: #1F1A3D;
+  margin: 6px 14px 6px 0;
+  vertical-align: top;
+  box-shadow: 0 10px 26px rgba(31, 26, 61, 0.18);
+}
+.pagina p > img[src*="immagine-risultato"] { border: 0; border-radius: 18px; background: none; }
+.pagina p > img[src*="orizzontale"] { border-radius: 22px; }
+
+/* L'indice in cima al manuale, su due colonne. */
+.pagina h1 + p + p + p + ol {
+  columns: 2;
+  column-gap: 32px;
+  background: var(--carta);
+  border: 2px solid var(--bordo);
+  border-radius: var(--raggio);
+  padding: 20px 24px 20px 48px;
+  max-width: none;
+}
+
+.pagina table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 18px 0;
+  background: var(--carta);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 0.95rem;
+  display: block;
+  overflow-x: auto;
+}
+.pagina th, .pagina td { padding: 9px 12px; border-bottom: 1px solid var(--bordo); text-align: left; vertical-align: top; }
+.pagina th { background: var(--viola-chiaro); font-family: "Fredoka", sans-serif; font-weight: 600; }
+.pagina td:first-child { font-weight: 700; white-space: nowrap; }
+
+/* --- Piede --- */
+
+.piede {
+  border-top: 1px solid var(--bordo);
+  text-align: center;
+  padding: 28px 20px 40px;
+  color: var(--tenue);
+  font-size: 0.95rem;
+}
+.piede p { margin: 6px auto; max-width: 46em; }
+
+/* --- Telefono e schermi stretti --- */
+
+@media (max-width: 820px) {
+  .eroe-dentro { grid-template-columns: 1fr; padding-top: 36px; gap: 8px; }
+  .eroe-testo { padding-bottom: 8px; }
+  .eroe-telefono .telefono { width: 240px; }
+  .riga, .riga.inversa { grid-template-columns: 1fr; gap: 24px; padding: 36px 0; justify-items: center; }
+  .riga.inversa .riga-testo { order: 0; }
+  .riga-testo { justify-self: stretch; }
+  .coppia img { width: 46%; }
+  .pagina h1 + p + p + p + ol { columns: 1; }
+  .barra nav { gap: 12px; }
+  .barra nav a:not(.bottone) { font-size: 0.95rem; }
+}
+
+@media (max-width: 420px) {
+  .marchio span { display: none; }
+  .pagina p > img[src*="img/"] { width: 46%; margin-right: 2%; }
+}

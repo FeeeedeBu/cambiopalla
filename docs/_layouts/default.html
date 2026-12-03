@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: 'it' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if page.home %}<title>{{ site.title }} · {{ site.description }}</title>
+  {% else %}<title>{{ page.title | default: site.title }} · {{ site.title }}</title>{% endif %}
+  <meta name="description" content="{{ page.description | default: site.description }}">
+  <meta name="theme-color" content="#5B3FD9">
+  <link rel="icon" href="{{ '/assets/logo.svg' | relative_url }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+  <meta property="og:title" content="{{ page.title | default: site.title }}">
+  <meta property="og:description" content="{{ page.description | default: site.description }}">
+  <meta property="og:image" content="{{ '/img/immagine-risultato.png' | absolute_url }}">
+</head>
+<body{% if page.home %} class="home"{% endif %}>
+  <header class="barra">
+    <div class="barra-dentro">
+      <a class="marchio" href="{{ '/' | relative_url }}">
+        <img src="{{ '/assets/logo.svg' | relative_url }}" alt="" width="36" height="36">
+        <span>Cambio Palla</span>
+      </a>
+      <nav>
+        <a href="{{ '/MANUALE.html' | relative_url }}"{% if page.url == '/MANUALE.html' %} aria-current="page"{% endif %}>Manuale</a>
+        <a href="https://github.com/{{ site.repository }}">GitHub</a>
+        <a class="bottone piccolo" href="https://github.com/{{ site.repository }}/releases/latest">Scarica</a>
+      </nav>
+    </div>
+  </header>
+
+  {% if page.home %}
+  {{ content }}
+  {% else %}
+  <main class="pagina">
+    {{ content }}
+  </main>
+  {% endif %}
+
+  <footer class="piede">
+    <p>
+      Cambio Palla è un progetto personale, gratuito e senza pubblicità.
+      I dati restano sul telefono: niente account, niente invio a terzi.
+    </p>
+    <p>
+      <a href="https://github.com/{{ site.repository }}">Codice su GitHub</a> ·
+      <a href="https://github.com/{{ site.repository }}/releases">Tutte le versioni</a> ·
+      <a href="https://github.com/{{ site.repository }}/issues">Segnala un problema</a>
+    </p>
+  </footer>
+</body>
+</html>
