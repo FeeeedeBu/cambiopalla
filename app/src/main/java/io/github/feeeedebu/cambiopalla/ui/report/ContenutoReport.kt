@@ -1,6 +1,7 @@
 package io.github.feeeedebu.cambiopalla.ui.report
 
 import io.github.feeeedebu.cambiopalla.data.AnalisiPartita
+import io.github.feeeedebu.cambiopalla.data.CausaPunto
 import io.github.feeeedebu.cambiopalla.data.AndamentoSet
 import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
 import io.github.feeeedebu.cambiopalla.data.Fondamentale
@@ -126,11 +127,11 @@ private fun originePunti(scambi: List<Scambio>): Grafico.Barre {
         Parte(vinti.di(null), Tono.NEUTRO, "Errori loro"),
     )
     val loro = listOf(
-        Parte(persi.di(null), Tono.LORO, "Merito loro"),
+        Parte(persi.count { !it.nostroErrore }, Tono.LORO, "Merito loro"),
         Parte(persi.di(Fondamentale.ATTACCO), Tono.LORO_TENUE, "Errori in attacco"),
         Parte(persi.di(Fondamentale.BATTUTA), Tono.GIALLO, "Errori in battuta"),
         Parte(persi.di(Fondamentale.RICEZIONE), Tono.NOI_TENUE, "Errori in ricezione"),
-        Parte(persi.size - persi.count { it.causa in setOf(null, Fondamentale.ATTACCO, Fondamentale.BATTUTA, Fondamentale.RICEZIONE) },
+        Parte(persi.count { it.nostroErrore && it.causa !in setOf(Fondamentale.ATTACCO, Fondamentale.BATTUTA, Fondamentale.RICEZIONE) },
             Tono.NEUTRO, "Altri errori nostri"),
     )
     return Grafico.Barre(
@@ -247,7 +248,8 @@ internal fun sezioniAnalisi(a: AnalisiPartita, convocati: List<ConvocatoInCampo>
         titolo = "Da dove arrivano i punti",
         grafici = listOf(originePunti(a.scambi)),
         nota = "Punti noi $vintiScambi, di cui ${a.puntiNostriGenerici} su errore avversario. " +
-            "Punti loro $persiScambi, di cui ${persiScambi - a.puntiLoroGenerici} su nostro errore.",
+            "Punti loro $persiScambi, di cui ${a.scambi.count { it.nostroErrore }} su nostro errore." +
+            dettaglioCause(a.scambi),
     )
 
     val valutazioni = Sezione(
@@ -275,7 +277,44 @@ internal fun sezioniAnalisi(a: AnalisiPartita, convocati: List<ConvocatoInCampo>
         nota = "P1…P6 indica la zona del palleggiatore.",
     )
 
-    return listOf(squadra, punti, valutazioni, rotazioni, tabellino(a, convocati))
+    return listOfNotNull(squadra, punti, valutazioni, rotazioni, rotazioneLoro(a), tabellino(a, convocati))
+}
+
+/** Come sono nati i punti segnati senza azione, quando è stato indicato: " Errori loro: 2 in battuta…". */
+private fun dettaglioCause(scambi: List<Scambio>): String {
+    val generici = scambi.filter { it.causa == null }
+    fun parte(titolo: String, nostro: Boolean): String? {
+        val questi = generici.filter { it.vinto == nostro }
+        if (questi.none { it.causaPunto != null }) return null
+        val voci = CausaPunto.entries.filter { it.nostro == nostro }.mapNotNull { c ->
+            questi.count { it.causaPunto == c }.takeIf { it > 0 }?.let { "$it ${c.etichetta.lowercase()}" }
+        } + questi.count { it.causaPunto == null }.let { n -> if (n > 0) listOf("$n non indicati") else emptyList() }
+        return "$titolo: ${voci.joinToString(", ")}."
+    }
+    return listOfNotNull(parte("Punti noi senza azione", true), parte("Punti loro senza azione", false))
+        .joinToString("") { " $it" }
+}
+
+/** Side-out e break contro ogni rotazione avversaria e l'incrocio con la nostra; null se non è mai stata indicata. */
+private fun rotazioneLoro(a: AnalisiPartita): Sezione? {
+    val loro = a.perRotazioneLoro.takeIf { it.isNotEmpty() } ?: return null
+    val colonne = (1..6).map { "P$it" }
+    val incrocio = a.incrocio
+    val (conDato, setTotali) = a.setConRotazioneLoro
+    return Sezione(
+        titolo = "Rotazione avversaria",
+        grafici = listOf(Grafico.Rotazioni(loro)),
+        tabella = Tabella(
+            intestazioni = listOf("Noi ↓ Loro →") + colonne,
+            larghezze = listOf(52) + List(6) { 34 },
+            righe = a.perRotazione.map { it.first }.filter { nostra -> colonne.any { incrocio.containsKey(nostra to it) } }.map { nostra ->
+                listOf(nostra) + colonne.map { l -> incrocio[nostra to l]?.let { r -> "${r.vinti}/${r.totale}" } ?: "" }
+            },
+        ),
+        nota = "Qui P1…P6 è la zona del palleggiatore avversario; side-out e break sono i nostri. " +
+            "Nella tabella gli scambi vinti sul totale, con la nostra rotazione (righe) contro la loro (colonne). " +
+            (if (conDato < setTotali) "Indicata in $conDato set su $setTotali." else ""),
+    )
 }
 
 private fun tabellino(a: AnalisiPartita, convocati: List<ConvocatoInCampo>): Sezione {
