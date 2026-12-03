@@ -1,0 +1,27 @@
+# Sito di Cambio Palla, pubblicato con GitHub Pages dalla cartella docs del ramo main.
+# Le pagine in Markdown (come MANUALE.md) restano leggibili anche su GitHub: niente front matter,
+# il layout arriva dai default qui sotto e il titolo dal primo heading.
+title: Cambio Palla
+description: Lo scouting di pallavolo della tua squadra, dal telefono.
+lang: it
+repository: FeeeedeBu/cambiopalla
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+
+plugins:
+  - jekyll-optional-front-matter
+  - jekyll-relative-links
+  - jekyll-titles-from-headings
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+
+# Note per chi sviluppa: restano su GitHub, non nel sito.
+exclude:
+  - RILASCIO.md
