@@ -1,6 +1,25 @@
 package io.github.feeeedebu.cambiopalla.ui.report
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.core.content.res.ResourcesCompat
+import io.github.feeeedebu.cambiopalla.R
+import io.github.feeeedebu.cambiopalla.ui.theme.LocalTabellone
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -144,36 +163,114 @@ fun ReportScreen(
 
 @Composable
 private fun Contenuto(r: Report, modifier: Modifier) {
+    val context = LocalContext.current
+    val scuro = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val stile = remember(scuro) {
+        StileGrafici(
+            testo = ResourcesCompat.getFont(context, R.font.nunito),
+            titoli = ResourcesCompat.getFont(context, R.font.fredoka),
+            corpo = 12f,
+            proporzione = 0.36f,
+            colori = if (scuro) ColoriScuri else ColoriChiari,
+        )
+    }
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(r.titolo, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-        Text(r.dettagli, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(r.risultato, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        r.sezioni.forEach { s ->
-            Text(
-                s.titolo,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 14.dp),
-            )
-            s.voci.forEach { (k, v) ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                    Text(k, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(v, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        Intestazione(r)
+        r.sezioni.forEach { SezioneVista(it, stile) }
+    }
+}
+
+/** Il risultato in alto, con i colori del tabellone dello scouting. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Intestazione(r: Report) {
+    val colori = LocalTabellone.current
+    Surface(color = colori.sfondo, contentColor = colori.testo, shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(r.titolo, style = MaterialTheme.typography.headlineSmall)
+            Text(r.dettagli, style = MaterialTheme.typography.bodySmall, color = colori.testo.copy(alpha = 0.85f))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("${r.setNoi}–${r.setLoro}", style = MaterialTheme.typography.displayMedium, color = colori.numeri)
+                Text(r.esito.uppercase(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                r.parziali.forEachIndexed { i, p ->
+                    Surface(color = colori.testo.copy(alpha = 0.16f), shape = RoundedCornerShape(50)) {
+                        Text(
+                            "Set ${i + 1}  $p",
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SezioneVista(s: Sezione, stile: StileGrafici) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(2.dp, MaterialTheme.colorScheme.primaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(s.titolo, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            s.indicatori.chunked(2).forEach { coppia ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                    coppia.forEach { IndicatoreVista(it, Modifier.weight(1f).fillMaxHeight()) }
+                    if (coppia.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+            s.grafici.forEach { GraficoVista(it, stile) }
             s.tabella?.let { TabellaVista(it) }
-            s.nota?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            s.nota?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}
+
+@Composable
+private fun IndicatoreVista(i: Indicatore, modifier: Modifier) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp), modifier = modifier) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(i.etichetta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(i.valore, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(i.dettaglio, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Un grafico del report: lo stesso disegno del PDF, su un Canvas largo quanto la scheda. */
+@Composable
+private fun GraficoVista(g: Grafico, stile: StileGrafici) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val larghezza = maxWidth.value
+        val altezza = altezzaGrafico(g, larghezza, stile)
+        Canvas(Modifier.fillMaxWidth().height(altezza.dp)) {
+            drawIntoCanvas { c ->
+                val nativo = c.nativeCanvas
+                nativo.save()
+                nativo.scale(density, density)
+                disegnaGrafico(nativo, g, 0f, 0f, larghezza, stile)
+                nativo.restore()
+            }
         }
     }
 }
 
 /** La tabella del report: scorre in orizzontale se è più larga dello schermo (il tabellino giocatori). */
 @Composable
-private fun TabellaVista(t: Tabella) {
-    val scala = 1.3f
+private fun TabellaVista(t: Tabella) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    // Larghezza piena (1,3) se ci sta o se va comunque fatta scorrere (il tabellino giocatori);
+    // una tabella che ci starebbe solo un po' più stretta si adatta alla scheda invece di scorrere.
+    val piena = 1.3f
+    val adatta = maxWidth.value / t.larghezze.sum()
+    val scala = if (adatta in 1f..piena) adatta else piena
     Column(Modifier.horizontalScroll(rememberScrollState())) {
         t.gruppi?.let { gruppi ->
             Row {
@@ -192,15 +289,15 @@ private fun TabellaVista(t: Tabella) {
             }
         }
         Riga(t, t.intestazioni, scala, intestazione = true, alterna = false)
-        HorizontalDivider()
+        HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primaryContainer)
         t.righe.forEachIndexed { i, riga -> Riga(t, riga, scala, intestazione = false, alterna = i % 2 == 0) }
     }
 }
 
 @Composable
 private fun Riga(t: Tabella, valori: List<String>, scala: Float, intestazione: Boolean, alterna: Boolean) {
-    val sfondo = if (alterna) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface
-    Row(Modifier.background(sfondo).padding(vertical = 4.dp)) {
+    val sfondo = if (alterna) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
+    Row(Modifier.background(sfondo, RoundedCornerShape(8.dp)).padding(vertical = 5.dp)) {
         valori.forEachIndexed { i, v ->
             Text(
                 v,

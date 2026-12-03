@@ -52,7 +52,56 @@ data class Scambio(
     val vinto: Boolean,
     /** "P1"…"P6": zona del palleggiatore, come si usa nello scouting. */
     val rotazione: String,
+    /** Il fondamentale dell'azione che ha chiuso lo scambio; null per i punti segnati senza azione. */
+    val causa: Fondamentale? = null,
 )
+
+/** Il punteggio in un momento del set; [correzione] se ci si è arrivati con una correzione a mano. */
+data class Punteggio(val noi: Int, val loro: Int, val correzione: Boolean = false) {
+    val scarto: Int get() = noi - loro
+}
+
+/** Punti di fila di una squadra: da [punteggi][AndamentoSet.punteggi]`[inizio]` a `[fine]`. */
+data class Serie(val chi: Squadra, val inizio: Int, val fine: Int) {
+    val punti: Int get() = fine - inizio
+}
+
+/** Il set punto per punto, per il grafico dell'andamento. */
+data class AndamentoSet(
+    val numeroSet: Int,
+    /** Da 0–0 in poi: un elemento per ogni punto e per ogni correzione del punteggio. */
+    val punteggi: List<Punteggio>,
+    /** Timeout: posizione in [punteggi] del punteggio a cui è stato chiamato, e da chi. */
+    val timeout: List<Pair<Int, Squadra>> = emptyList(),
+) {
+    /** Le serie di punti consecutivi; una correzione interrompe la serie in corso. */
+    val serie: List<Serie>
+        get() {
+            val out = mutableListOf<Serie>()
+            var chi: Squadra? = null
+            var inizio = 0
+            for (i in 1 until punteggi.size) {
+                val p = punteggi[i]
+                val prima = punteggi[i - 1]
+                val segna = when {
+                    p.correzione -> null
+                    p.noi == prima.noi + 1 && p.loro == prima.loro -> Squadra.NOI
+                    p.loro == prima.loro + 1 && p.noi == prima.noi -> Squadra.LORO
+                    else -> null
+                }
+                if (segna != chi) {
+                    if (chi != null) out += Serie(chi, inizio, i - 1)
+                    chi = segna
+                    inizio = i - 1
+                }
+            }
+            if (chi != null) out += Serie(chi, inizio, punteggi.size - 1)
+            return out
+        }
+
+    /** La serie più lunga di [squadra] (a parità, la prima); null se non ha segnato. */
+    fun serieMigliore(squadra: Squadra): Serie? = serie.filter { it.chi == squadra }.maxByOrNull { it.punti }
+}
 
 /** Vinti su giocati, per side-out e break-point. */
 data class Rapporto(val vinti: Int = 0, val totale: Int = 0) {
@@ -66,6 +115,7 @@ data class AnalisiPartita(
     /** Punti nostri senza un'azione registrata (errori avversari) e punti loro senza nostri errori. */
     val puntiNostriGenerici: Int,
     val puntiLoroGenerici: Int,
+    val andamenti: List<AndamentoSet> = emptyList(),
 ) {
     val squadra: Map<Fondamentale, Conteggio>
         get() = Fondamentale.entries.associateWith { f -> giocatori.fold(Conteggio()) { acc, g -> acc + g.di(f) } }
@@ -106,9 +156,12 @@ fun analizzaPartita(
     val scambi = mutableListOf<Scambio>()
     var nostri = 0
     var loro = 0
+    val andamenti = mutableListOf<AndamentoSet>()
 
     for (s in set) {
         val punti = competizione.puntiDelSet(s.numero)
+        val punteggi = mutableListOf(Punteggio(0, 0))
+        val timeout = mutableListOf<Pair<Int, Squadra>>()
         // I sei di partenza giocano il set; i liberi solo se hanno toccato palla.
         s.formazione.forEach { inCampoNelSet.getOrPut(it) { mutableSetOf() } += s.numero }
         var stato = StatoSet.iniziale(s)
@@ -122,15 +175,23 @@ fun analizzaPartita(
             if (e.tipo == TipoEvento.PUNTO_NOSTRO) nostri++
             if (e.tipo == TipoEvento.PUNTO_AVVERSARIO) loro++
             val chi = e.punto()
-            if (chi != null) scambi += Scambio(s.numero, stato.battiamoNoi, chi == Squadra.NOI, etichettaRotazione(stato, ruoli))
+            if (chi != null) {
+                scambi += Scambio(s.numero, stato.battiamoNoi, chi == Squadra.NOI, etichettaRotazione(stato, ruoli), e.fondamentale)
+            }
+            if (e.tipo == TipoEvento.TIMEOUT) timeout += (punteggi.size - 1) to (if (e.nostro == true) Squadra.NOI else Squadra.LORO)
             stato = stato.applica(e, punti)
+            val ultimo = punteggi.last()
+            if (stato.puntiNoi != ultimo.noi || stato.puntiLoro != ultimo.loro) {
+                punteggi += Punteggio(stato.puntiNoi, stato.puntiLoro, correzione = e.tipo == TipoEvento.CORREZIONE)
+            }
         }
+        andamenti += AndamentoSet(s.numero, punteggi, timeout)
     }
 
     val giocatori = (conteggi.keys + inCampoNelSet.keys).map { id ->
         StatGiocatore(id, conteggi[id].orEmpty(), inCampoNelSet[id]?.size ?: 0)
     }
-    return AnalisiPartita(giocatori, scambi, nostri, loro)
+    return AnalisiPartita(giocatori, scambi, nostri, loro, andamenti)
 }
 
 /** "54%" oppure "–" se non c'è nulla da contare. */

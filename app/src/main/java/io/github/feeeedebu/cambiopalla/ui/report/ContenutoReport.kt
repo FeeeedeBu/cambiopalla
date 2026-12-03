@@ -1,10 +1,13 @@
 package io.github.feeeedebu.cambiopalla.ui.report
 
 import io.github.feeeedebu.cambiopalla.data.AnalisiPartita
+import io.github.feeeedebu.cambiopalla.data.AndamentoSet
 import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
 import io.github.feeeedebu.cambiopalla.data.Fondamentale
 import io.github.feeeedebu.cambiopalla.data.Rapporto
+import io.github.feeeedebu.cambiopalla.data.Scambio
 import io.github.feeeedebu.cambiopalla.data.SetPartita
+import io.github.feeeedebu.cambiopalla.data.Squadra
 import io.github.feeeedebu.cambiopalla.data.Valutazione
 import io.github.feeeedebu.cambiopalla.data.percento
 
@@ -23,9 +26,35 @@ data class Tabella(
     val aSinistra: Set<Int> = setOf(0),
 )
 
+/** I colori dei grafici, per significato: chi li disegna sceglie le tinte (chiare, scure, PDF). */
+enum class Tono { NOI, NOI_TENUE, GIALLO, NEUTRO, LORO_TENUE, LORO }
+
+/** Un pezzo di barra: quanti, di che colore e come si chiama in legenda. */
+data class Parte(val valore: Int, val tono: Tono, val nome: String)
+
+data class Barra(val etichetta: String, val parti: List<Parte>, val destra: String)
+
+sealed interface Grafico {
+    /** Il set punto per punto: lo scarto tra le squadre, con le serie più lunghe evidenziate. */
+    data class Andamento(val andamento: AndamentoSet, val titolo: String, val didascalia: List<Pair<Tono, String>>) : Grafico
+
+    /**
+     * Barre orizzontali divise in parti. Con [legenda] c'è una legenda sola in alto; senza, ogni barra
+     * ha sotto la sua con i valori. [normalizzate]: ogni barra è al 100%, altrimenti le lunghezze si confrontano.
+     */
+    data class Barre(val barre: List<Barra>, val legenda: List<Pair<String, Tono>>?, val normalizzate: Boolean) : Grafico
+
+    /** Side-out e break-point di ogni rotazione, in percentuale. */
+    data class Rotazioni(val righe: List<Triple<String, Rapporto, Rapporto>>) : Grafico
+}
+
+/** Un numero chiave della partita, mostrato in grande. */
+data class Indicatore(val etichetta: String, val valore: String, val dettaglio: String)
+
 data class Sezione(
     val titolo: String,
-    val voci: List<Pair<String, String>> = emptyList(),
+    val indicatori: List<Indicatore> = emptyList(),
+    val grafici: List<Grafico> = emptyList(),
     val tabella: Tabella? = null,
     val nota: String? = null,
 )
@@ -33,7 +62,12 @@ data class Sezione(
 data class Report(
     val titolo: String,
     val dettagli: String,
-    val risultato: String,
+    /** "Vittoria", "Sconfitta", "Pareggio" o "In corso". */
+    val esito: String,
+    val setNoi: Int,
+    val setLoro: Int,
+    /** Il punteggio di ogni set, nell'ordine ("25–21"). */
+    val parziali: List<String>,
     val sezioni: List<Sezione>,
     /** Nome del file PDF, senza estensione. */
     val nomeFile: String,
@@ -50,7 +84,65 @@ data class DatiReport(
     val dataFile: String,
 )
 
+/** "Rossi Giorgio": il cognome da solo non basta quando in squadra ci sono omonimi. */
+private val ConvocatoInCampo.nomeCompleto: String
+    get() = listOf(cognome, nome).filter { it.isNotBlank() }.joinToString(" ")
+
 private fun Rapporto.testo() = if (totale == 0) "–" else "${quota.percento()} ($vinti/$totale)"
+
+private fun punteggio(noi: Int, loro: Int) = "$noi–$loro"
+
+private fun andamento(a: AndamentoSet, set: SetPartita?): Grafico.Andamento {
+    val ultimo = a.punteggi.last()
+    val titolo = "Set ${a.numeroSet} · " +
+        if (set?.concluso == true) punteggio(set.puntiNoi, set.puntiLoro) else "${punteggio(ultimo.noi, ultimo.loro)} in corso"
+    val didascalia = listOf(Squadra.NOI to "Noi", Squadra.LORO to "Loro").mapNotNull { (chi, nome) ->
+        val serie = a.serieMigliore(chi)?.takeIf { it.punti >= 2 } ?: return@mapNotNull null
+        val da = a.punteggi[serie.inizio]
+        val fino = a.punteggi[serie.fine]
+        (if (chi == Squadra.NOI) Tono.NOI else Tono.LORO) to
+            "$nome: ${serie.punti} punti di fila, da ${punteggio(da.noi, da.loro)} a ${punteggio(fino.noi, fino.loro)}"
+    }
+    return Grafico.Andamento(a, titolo, didascalia.ifEmpty { listOf(Tono.NEUTRO to "Nessuna serie di almeno 2 punti") })
+}
+
+/** Da dove arrivano i punti: i nostri per fondamentale, i loro per nostro errore o loro merito. */
+private fun originePunti(scambi: List<Scambio>): Grafico.Barre {
+    val vinti = scambi.filter { it.vinto }
+    val persi = scambi.filter { !it.vinto }
+    fun List<Scambio>.di(f: Fondamentale?) = count { it.causa == f }
+    val noi = listOf(
+        Parte(vinti.di(Fondamentale.ATTACCO), Tono.NOI, "Attacco"),
+        Parte(vinti.di(Fondamentale.MURO), Tono.NOI_TENUE, "Muro"),
+        Parte(vinti.di(Fondamentale.BATTUTA), Tono.GIALLO, "Ace"),
+        Parte(vinti.di(null), Tono.NEUTRO, "Errori loro"),
+    )
+    val loro = listOf(
+        Parte(persi.di(null), Tono.LORO, "Merito loro"),
+        Parte(persi.di(Fondamentale.ATTACCO), Tono.LORO_TENUE, "Errori in attacco"),
+        Parte(persi.di(Fondamentale.BATTUTA), Tono.GIALLO, "Errori in battuta"),
+        Parte(persi.di(Fondamentale.RICEZIONE), Tono.NOI_TENUE, "Errori in ricezione"),
+        Parte(persi.size - persi.count { it.causa in setOf(null, Fondamentale.ATTACCO, Fondamentale.BATTUTA, Fondamentale.RICEZIONE) },
+            Tono.NEUTRO, "Altri errori nostri"),
+    )
+    return Grafico.Barre(
+        barre = listOf(
+            Barra("Punti noi", noi.filter { it.valore > 0 }, "${vinti.size}"),
+            Barra("Punti loro", loro.filter { it.valore > 0 }, "${persi.size}"),
+        ),
+        legenda = null,
+        normalizzate = false,
+    )
+}
+
+private val TONI_VALUTAZIONI = listOf(
+    Valutazione.PERFETTA to Tono.NOI,
+    Valutazione.POSITIVA to Tono.NOI_TENUE,
+    Valutazione.SUFFICIENTE to Tono.GIALLO,
+    Valutazione.NEGATIVA to Tono.NEUTRO,
+    Valutazione.SCARSA to Tono.LORO_TENUE,
+    Valutazione.ERRORE to Tono.LORO,
+)
 
 fun componiReport(d: DatiReport): Report {
     val a = d.analisi
@@ -88,29 +180,64 @@ fun componiReport(d: DatiReport): Report {
     val ricezione = sq.getValue(Fondamentale.RICEZIONE)
     val attacco = sq.getValue(Fondamentale.ATTACCO)
     val muro = sq.getValue(Fondamentale.MURO)
+    val difesa = sq.getValue(Fondamentale.DIFESA)
     val squadra = Sezione(
         titolo = "Squadra",
-        voci = listOf(
-            "Side-out (punti in ricezione)" to a.sideOut.testo(),
-            "Break-point (punti al servizio)" to a.breakPoint.testo(),
-            "Ricezione positiva / perfetta" to "${ricezione.positivita.percento()} / ${ricezione.perfetta.percento()} su ${ricezione.totale}",
-            "Attacco: efficienza" to "${attacco.efficienzaAttacco.percento()} su ${attacco.totale} (punti ${attacco[Valutazione.PERFETTA]}, " +
-                "errori ${attacco[Valutazione.ERRORE]}, murati ${attacco[Valutazione.SCARSA]})",
-            "Battuta: efficienza" to "${battuta.efficienzaBattuta.percento()} su ${battuta.totale} (ace ${battuta[Valutazione.PERFETTA]}, " +
-                "errori ${battuta[Valutazione.ERRORE]})",
-            "Muri punto" to "${muro[Valutazione.PERFETTA]}",
-            "Punti nostri" to "$vintiScambi, di cui ${a.puntiNostriGenerici} su errore avversario",
-            "Punti loro" to "$persiScambi, di cui ${persiScambi - a.puntiLoroGenerici} su nostro errore",
+        indicatori = listOf(
+            Indicatore("Side-out", a.sideOut.quota.percento(), "${a.sideOut.vinti}/${a.sideOut.totale} in ricezione"),
+            Indicatore("Break-point", a.breakPoint.quota.percento(), "${a.breakPoint.vinti}/${a.breakPoint.totale} al servizio"),
+            Indicatore("Ricezione positiva", ricezione.positivita.percento(), "perfetta ${ricezione.perfetta.percento()} su ${ricezione.totale}"),
+            Indicatore(
+                "Attacco: efficienza",
+                attacco.efficienzaAttacco.percento(),
+                "${attacco.totale} attacchi: ${attacco[Valutazione.PERFETTA]} punti, " +
+                    "${attacco[Valutazione.ERRORE]} errori, ${attacco[Valutazione.SCARSA]} murati",
+            ),
+            Indicatore(
+                "Battuta: efficienza",
+                battuta.efficienzaBattuta.percento(),
+                "${battuta.totale} battute: ${battuta[Valutazione.PERFETTA]} ace, ${battuta[Valutazione.ERRORE]} errori",
+            ),
+            Indicatore("Muri punto", "${muro[Valutazione.PERFETTA]}", "difesa positiva ${difesa.positivita.percento()} su ${difesa.totale}"),
         ),
+    )
+
+    val punti = Sezione(
+        titolo = "Da dove arrivano i punti",
+        grafici = listOf(originePunti(a.scambi)),
+        nota = "Punti noi $vintiScambi, di cui ${a.puntiNostriGenerici} su errore avversario. " +
+            "Punti loro $persiScambi, di cui ${persiScambi - a.puntiLoroGenerici} su nostro errore.",
+    )
+
+    val valutazioni = Sezione(
+        titolo = "Valutazioni per fondamentale",
+        grafici = listOf(
+            Grafico.Barre(
+                barre = Fondamentale.entries.mapNotNull { f ->
+                    val c = sq.getValue(f).takeIf { it.totale > 0 } ?: return@mapNotNull null
+                    Barra(
+                        f.etichetta,
+                        TONI_VALUTAZIONI.filter { (v, _) -> c[v] > 0 }.map { (v, t) -> Parte(c[v], t, v.simbolo) },
+                        "${c.totale}",
+                    )
+                },
+                legenda = TONI_VALUTAZIONI.map { (v, t) -> v.simbolo to t },
+                normalizzate = true,
+            ),
+        ),
+        nota = "# perfetta · + positiva · ! sufficiente · − negativa · / scarsa · = errore. A destra il totale dei tocchi.",
+    )
+
+    val andamenti = Sezione(
+        titolo = "Andamento dei set",
+        grafici = a.andamenti.map { an -> andamento(an, d.set.firstOrNull { it.numero == an.numeroSet }) },
+        nota = "Sopra la linea siamo avanti noi, sotto gli avversari: più è alta o bassa, più è largo lo scarto. " +
+            "Le fasce colorate sono la serie di punti di fila più lunga di ogni squadra (da 3 in su); T = timeout.",
     )
 
     val rotazioni = Sezione(
         titolo = "Per rotazione",
-        tabella = Tabella(
-            intestazioni = listOf("Rotazione", "Side-out", "Break-point"),
-            larghezze = listOf(60, 90, 90),
-            righe = a.perRotazione.map { (rot, so, bp) -> listOf(rot, so.testo(), bp.testo()) },
-        ),
+        grafici = listOf(Grafico.Rotazioni(a.perRotazione)),
         nota = "P1…P6 indica la zona del palleggiatore.",
     )
 
@@ -128,7 +255,8 @@ fun componiReport(d: DatiReport): Report {
                 "Pti",
                 "Tot", "Pos",
             ),
-            larghezze = listOf(18, 74, 18, 20, 20, 20, 20, 20, 26, 20, 26, 26, 20, 20, 20, 20, 20, 26, 20, 20, 26),
+            // Giocatore largo: ci va anche il nome (in squadra ci possono essere padre e figlio, stesse iniziali).
+            larghezze = listOf(18, 89, 18, 20, 20, 20, 20, 20, 30, 20, 26, 26, 20, 20, 20, 20, 20, 30, 20, 20, 26),
             aSinistra = setOf(1),
             righe = giocatori.map { c ->
                 val s = perId.getValue(c.giocatoreId)
@@ -139,7 +267,7 @@ fun componiReport(d: DatiReport): Report {
                 val df = s.di(Fondamentale.DIFESA)
                 fun n(x: Int) = if (x == 0) "" else "$x"
                 listOf(
-                    "${c.numero}", c.cognome, "${s.setGiocati}", n(s.punti), n(s.errori),
+                    "${c.numero}", c.nomeCompleto, "${s.setGiocati}", n(s.punti), n(s.errori),
                     n(b.totale), n(b[Valutazione.PERFETTA]), n(b[Valutazione.ERRORE]), if (b.totale > 0) b.efficienzaBattuta.percento() else "",
                     n(r.totale), if (r.totale > 0) r.perfetta.percento() else "", if (r.totale > 0) r.positivita.percento() else "", n(r[Valutazione.ERRORE]),
                     n(at.totale), n(at[Valutazione.PERFETTA]), n(at[Valutazione.ERRORE]), n(at[Valutazione.SCARSA]),
@@ -155,8 +283,14 @@ fun componiReport(d: DatiReport): Report {
     return Report(
         titolo = "Noi – ${d.avversario}",
         dettagli = listOf(d.quando, d.dove, d.competizione).filter { it.isNotBlank() }.joinToString(" · "),
-        risultato = "$esito $vinti–$persi",
-        sezioni = listOf(parziali, squadra, rotazioni, tabellino),
+        esito = esito,
+        setNoi = vinti,
+        setLoro = persi,
+        parziali = d.set.map { s ->
+            if (s.concluso) punteggio(s.puntiNoi, s.puntiLoro)
+            else a.andamenti.firstOrNull { it.numeroSet == s.numero }?.punteggi?.last()?.let { punteggio(it.noi, it.loro) + "…" } ?: "…"
+        },
+        sezioni = listOf(andamenti, parziali, squadra, punti, valutazioni, rotazioni, tabellino),
         nomeFile = "Report " + d.avversario.replace(Regex("[^\\p{L}\\p{N} ]"), "").trim() + " " + d.dataFile,
     )
 }
