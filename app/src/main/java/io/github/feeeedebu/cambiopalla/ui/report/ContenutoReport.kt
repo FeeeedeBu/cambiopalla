@@ -46,7 +46,13 @@ sealed interface Grafico {
 
     /** Side-out e break-point di ogni rotazione, in percentuale. */
     data class Rotazioni(val righe: List<Triple<String, Rapporto, Rapporto>>) : Grafico
+
+    /** Percentuali da 0 a 100% una dopo l'altra (per esempio partita dopo partita): una linea per serie. */
+    data class Linee(val etichette: List<String>, val serie: List<SerieLinee>) : Grafico
 }
+
+/** Una linea del grafico: un valore per etichetta, null dove non c'è niente da contare. */
+data class SerieLinee(val nome: String, val tono: Tono, val valori: List<Double?>)
 
 /** Un numero chiave della partita, mostrato in grande. */
 data class Indicatore(val etichetta: String, val valore: String, val dettaglio: String)
@@ -66,7 +72,9 @@ data class Report(
     val esito: String,
     val setNoi: Int,
     val setLoro: Int,
-    /** Il punteggio di ogni set, nell'ordine ("25–21"). */
+    /** Il numero grande accanto all'esito; di solito i set (o le partite) vinti e persi. */
+    val grande: String = "$setNoi–$setLoro",
+    /** Le pastiglie sotto il risultato, già con il testo da mostrare ("Set 1  25–21"). */
     val parziali: List<String>,
     val sezioni: List<Sezione>,
     /** Nome del file PDF, senza estensione. */
@@ -85,10 +93,10 @@ data class DatiReport(
 )
 
 /** "Rossi Giorgio": il cognome da solo non basta quando in squadra ci sono omonimi. */
-private val ConvocatoInCampo.nomeCompleto: String
+internal val ConvocatoInCampo.nomeCompleto: String
     get() = listOf(cognome, nome).filter { it.isNotBlank() }.joinToString(" ")
 
-private fun Rapporto.testo() = if (totale == 0) "–" else "${quota.percento()} ($vinti/$totale)"
+internal fun Rapporto.testo() = if (totale == 0) "–" else "${quota.percento()} ($vinti/$totale)"
 
 private fun punteggio(noi: Int, loro: Int) = "$noi–$loro"
 
@@ -173,6 +181,39 @@ fun componiReport(d: DatiReport): Report {
         ),
     )
 
+    val andamenti = Sezione(
+        titolo = "Andamento dei set",
+        grafici = a.andamenti.map { an -> andamento(an, d.set.firstOrNull { it.numero == an.numeroSet }) },
+        nota = "Sopra la linea siamo avanti noi, sotto gli avversari: più è alta o bassa, più è largo lo scarto. " +
+            "Le fasce colorate sono la serie di punti di fila più lunga di ogni squadra (da 3 in su); T = timeout.",
+    )
+
+    return Report(
+        titolo = "Noi – ${d.avversario}",
+        dettagli = listOf(d.quando, d.dove, d.competizione).filter { it.isNotBlank() }.joinToString(" · "),
+        esito = esito,
+        setNoi = vinti,
+        setLoro = persi,
+        parziali = d.set.map { s ->
+            "Set ${s.numero}  " + if (s.concluso) {
+                punteggio(s.puntiNoi, s.puntiLoro)
+            } else {
+                a.andamenti.firstOrNull { it.numeroSet == s.numero }?.punteggi?.last()?.let { punteggio(it.noi, it.loro) + "…" } ?: "…"
+            }
+        },
+        sezioni = listOf(andamenti, parziali) + sezioniAnalisi(a, d.convocati),
+        nomeFile = "Report " + d.avversario.senzaSimboli() + " " + d.dataFile,
+    )
+}
+
+/** Per i nomi dei file: solo lettere, cifre e spazi. */
+internal fun String.senzaSimboli() = replace(Regex("[^\\p{L}\\p{N} ]"), "").trim()
+
+/**
+ * Le sezioni che si ricavano dall'analisi di una o più partite: squadra, origine dei punti, valutazioni,
+ * rotazioni e tabellino dei giocatori. Le usa il report della partita e quello della stagione.
+ */
+internal fun sezioniAnalisi(a: AnalisiPartita, convocati: List<ConvocatoInCampo>): List<Sezione> {
     val sq = a.squadra
     val vintiScambi = a.scambi.count { it.vinto }
     val persiScambi = a.scambi.size - vintiScambi
@@ -228,22 +269,19 @@ fun componiReport(d: DatiReport): Report {
         nota = "# perfetta · + positiva · ! sufficiente · − negativa · / scarsa · = errore. A destra il totale dei tocchi.",
     )
 
-    val andamenti = Sezione(
-        titolo = "Andamento dei set",
-        grafici = a.andamenti.map { an -> andamento(an, d.set.firstOrNull { it.numero == an.numeroSet }) },
-        nota = "Sopra la linea siamo avanti noi, sotto gli avversari: più è alta o bassa, più è largo lo scarto. " +
-            "Le fasce colorate sono la serie di punti di fila più lunga di ogni squadra (da 3 in su); T = timeout.",
-    )
-
     val rotazioni = Sezione(
         titolo = "Per rotazione",
         grafici = listOf(Grafico.Rotazioni(a.perRotazione)),
         nota = "P1…P6 indica la zona del palleggiatore.",
     )
 
+    return listOf(squadra, punti, valutazioni, rotazioni, tabellino(a, convocati))
+}
+
+private fun tabellino(a: AnalisiPartita, convocati: List<ConvocatoInCampo>): Sezione {
     val perId = a.giocatori.associateBy { it.giocatoreId }
-    val giocatori = d.convocati.filter { perId[it.giocatoreId]?.let { s -> s.setGiocati > 0 || s.fondamentali.isNotEmpty() } == true }
-    val tabellino = Sezione(
+    val giocatori = convocati.filter { perId[it.giocatoreId]?.let { s -> s.setGiocati > 0 || s.fondamentali.isNotEmpty() } == true }
+    return Sezione(
         titolo = "Giocatori",
         tabella = Tabella(
             gruppi = listOf("" to 5, "Battuta" to 4, "Ricezione" to 4, "Attacco" to 5, "Muro" to 1, "Difesa" to 2),
@@ -267,7 +305,7 @@ fun componiReport(d: DatiReport): Report {
                 val df = s.di(Fondamentale.DIFESA)
                 fun n(x: Int) = if (x == 0) "" else "$x"
                 listOf(
-                    "${c.numero}", c.nomeCompleto, "${s.setGiocati}", n(s.punti), n(s.errori),
+                    if (c.numero > 0) "${c.numero}" else "", c.nomeCompleto, "${s.setGiocati}", n(s.punti), n(s.errori),
                     n(b.totale), n(b[Valutazione.PERFETTA]), n(b[Valutazione.ERRORE]), if (b.totale > 0) b.efficienzaBattuta.percento() else "",
                     n(r.totale), if (r.totale > 0) r.perfetta.percento() else "", if (r.totale > 0) r.positivita.percento() else "", n(r[Valutazione.ERRORE]),
                     n(at.totale), n(at[Valutazione.PERFETTA]), n(at[Valutazione.ERRORE]), n(at[Valutazione.SCARSA]),
@@ -278,19 +316,5 @@ fun componiReport(d: DatiReport): Report {
             },
         ),
         nota = "Eff battuta = (# + + − =) / tot · Eff attacco = (# − = − /) / tot · Pos = (# + +) / tot",
-    )
-
-    return Report(
-        titolo = "Noi – ${d.avversario}",
-        dettagli = listOf(d.quando, d.dove, d.competizione).filter { it.isNotBlank() }.joinToString(" · "),
-        esito = esito,
-        setNoi = vinti,
-        setLoro = persi,
-        parziali = d.set.map { s ->
-            if (s.concluso) punteggio(s.puntiNoi, s.puntiLoro)
-            else a.andamenti.firstOrNull { it.numeroSet == s.numero }?.punteggi?.last()?.let { punteggio(it.noi, it.loro) + "…" } ?: "…"
-        },
-        sezioni = listOf(andamenti, parziali, squadra, punti, valutazioni, rotazioni, tabellino),
-        nomeFile = "Report " + d.avversario.replace(Regex("[^\\p{L}\\p{N} ]"), "").trim() + " " + d.dataFile,
     )
 }

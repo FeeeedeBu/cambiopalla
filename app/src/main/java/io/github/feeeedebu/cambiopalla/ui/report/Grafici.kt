@@ -155,6 +155,8 @@ fun altezzaGrafico(g: Grafico, larghezza: Float, s: StileGrafici): Float = when 
     }
     is Grafico.Rotazioni -> s.righeLegenda(VOCI_ROTAZIONI, larghezza).size * s.rigaLegenda() + s.corpo * 0.3f +
         maxOf(g.righe.size, 1) * s.rigaRotazione()
+    is Grafico.Linee -> s.righeLegenda(g.voci, larghezza).size * s.rigaLegenda() + s.corpo * 0.8f +
+        s.altezzaPlot(larghezza) + s.corpo * 1.6f
 }
 
 fun disegnaGrafico(c: Canvas, g: Grafico, x: Float, y: Float, larghezza: Float, s: StileGrafici) {
@@ -162,6 +164,70 @@ fun disegnaGrafico(c: Canvas, g: Grafico, x: Float, y: Float, larghezza: Float, 
         is Grafico.Andamento -> andamento(c, g, x, y, larghezza, s)
         is Grafico.Barre -> barre(c, g, x, y, larghezza, s)
         is Grafico.Rotazioni -> rotazioni(c, g, x, y, larghezza, s)
+        is Grafico.Linee -> linee(c, g, x, y, larghezza, s)
+    }
+}
+
+// --- Linee (partita dopo partita) ---
+
+private val Grafico.Linee.voci: List<Pair<String, Tono>> get() = serie.map { it.nome to it.tono }
+
+private fun linee(c: Canvas, g: Grafico.Linee, x: Float, y: Float, w: Float, s: StileGrafici) {
+    val k = s.corpo
+    val y0 = legenda(c, g.voci, x, y, w, s) + k * 0.8f
+    val y1 = y0 + s.altezzaPlot(w)
+    val x0 = x + k * 3f
+    val x1 = x + w - k * 0.8f
+    val n = g.etichette.size
+    fun xi(i: Int) = if (n <= 1) (x0 + x1) / 2f else x0 + (x1 - x0) * i / (n - 1)
+    fun yv(v: Double) = y1 - v.coerceIn(0.0, 1.0).toFloat() * (y1 - y0)
+
+    // Griglia ogni 25%, con la scala a sinistra.
+    val griglia = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = s.colori.griglia
+        strokeWidth = k * 0.08f
+        pathEffect = DashPathEffect(floatArrayOf(k * 0.3f, k * 0.3f), 0f)
+    }
+    val pa = s.pennello(k * 0.8f, s.colori.tenue, 600)
+    listOf(0.0, 0.25, 0.5, 0.75, 1.0).forEach { v ->
+        c.drawLine(x0, yv(v), x1, yv(v), griglia)
+        val t = "${Math.round(v * 100)}%"
+        c.drawText(t, x0 - k * 0.5f - pa.measureText(t), yv(v) + k * 0.3f, pa)
+    }
+
+    // Una linea per serie: si interrompe dove manca il valore; un pallino per ogni punto.
+    val tratto = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = k * 0.2f
+        strokeJoin = Paint.Join.ROUND
+        strokeCap = Paint.Cap.ROUND
+    }
+    g.serie.forEach { serie ->
+        tratto.color = s.tono(serie.tono)
+        val linea = Path()
+        var aperta = false
+        serie.valori.forEachIndexed { i, v ->
+            if (v == null) {
+                aperta = false
+            } else {
+                if (aperta) linea.lineTo(xi(i), yv(v)) else linea.moveTo(xi(i), yv(v))
+                aperta = true
+            }
+        }
+        c.drawPath(linea, tratto)
+        serie.valori.forEachIndexed { i, v -> if (v != null) c.drawCircle(xi(i), yv(v), k * 0.32f, riempi(s.tono(serie.tono))) }
+    }
+
+    // Etichette in basso: se non ci stanno tutte se ne mostra una ogni tanto, a partire dalla prima.
+    val pe = s.pennello(k * 0.75f, s.colori.tenue, 600)
+    val larga = (g.etichette.maxOfOrNull { pe.measureText(it) } ?: 0f) + k * 0.6f
+    val passo = if (n <= 1) 1 else maxOf(1, kotlin.math.ceil(larga / ((x1 - x0) / (n - 1))).toInt())
+    g.etichette.forEachIndexed { i, t ->
+        if (i % passo == 0) {
+            val tx = (xi(i) - pe.measureText(t) / 2f).coerceIn(x, x + w - pe.measureText(t))
+            c.drawText(t, tx, y1 + k * 1.3f, pe)
+        }
     }
 }
 

@@ -114,7 +114,7 @@ private class Impaginatore(private val context: Context, private val doc: PdfDoc
         val x = MARGINE + 62f
         val destra = LARGHEZZA - MARGINE
         val punteggio = titolo(36f, SOLE)
-        val risultato = "${r.setNoi}–${r.setLoro}"
+        val risultato = r.grande
         canvas.drawText(risultato, destra - punteggio.measureText(risultato), 66f, punteggio)
         val esito = testo(9f, BIANCO, 800)
         val e = r.esito.uppercase()
@@ -128,8 +128,8 @@ private class Impaginatore(private val context: Context, private val doc: PdfDoc
         // Parziali come pastiglie.
         val pc = testo(8f, BIANCO, 700)
         var cx = x
-        r.parziali.forEachIndexed { i, p ->
-            val t = "Set ${i + 1}  $p"
+        r.parziali.forEach { p ->
+            val t = p
             val w = pc.measureText(t) + 16f
             if (cx + w <= destra) {
                 canvas.drawRoundRect(RectF(cx, 84f, cx + w, 100f), 8f, 8f, riempi(BIANCO, 45))
