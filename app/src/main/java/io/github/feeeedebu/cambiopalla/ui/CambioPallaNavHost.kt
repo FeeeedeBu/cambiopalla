@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.feeeedebu.cambiopalla.ui.backup.BackupScreen
+import io.github.feeeedebu.cambiopalla.ui.calendario.ImportaCalendarioScreen
 import io.github.feeeedebu.cambiopalla.ui.calendario.CalendarioScreen
 import io.github.feeeedebu.cambiopalla.ui.calendario.CompetizioneScreen
 import io.github.feeeedebu.cambiopalla.ui.calendario.CompetizioniScreen
@@ -38,6 +39,7 @@ private object Rotte {
     const val REPORT = "report/{partitaId}"
     const val AZIONI = "azioni/{partitaId}/{setId}"
     const val STATISTICHE = "statistiche/{stagioneId}"
+    const val IMPORTA_CALENDARIO = "importa-calendario/{stagioneId}"
 
     fun rosa(stagioneId: Long) = "rosa/$stagioneId"
 
@@ -54,6 +56,7 @@ private object Rotte {
     fun report(partitaId: Long) = "report/$partitaId"
     fun azioni(partitaId: Long, setId: Long) = "azioni/$partitaId/$setId"
     fun statistiche(stagioneId: Long) = "statistiche/$stagioneId"
+    fun importaCalendario(stagioneId: Long) = "importa-calendario/$stagioneId"
 }
 
 @Composable
@@ -112,6 +115,15 @@ fun CambioPallaNavHost() {
                 onApriCompetizioni = { nav.navigate(Rotte.competizioni(stagioneId)) },
                 onNuovaCompetizione = { nav.navigate(Rotte.competizione(stagioneId, 0L)) },
                 onApriPartita = { nav.navigate(Rotte.partita(stagioneId, it)) },
+                onImporta = { nav.navigate(Rotte.importaCalendario(stagioneId)) },
+            )
+        }
+        composable(Rotte.IMPORTA_CALENDARIO, arguments = listOf(argId("stagioneId"))) { voce ->
+            val stagioneId = voce.arguments!!.getLong("stagioneId")
+            ImportaCalendarioScreen(
+                stagioneId = stagioneId,
+                onIndietro = { nav.popBackStack() },
+                onNuovaCompetizione = { nav.navigate(Rotte.competizione(stagioneId, 0L)) },
             )
         }
         composable(Rotte.COMPETIZIONI, arguments = listOf(argId("stagioneId"))) { voce ->

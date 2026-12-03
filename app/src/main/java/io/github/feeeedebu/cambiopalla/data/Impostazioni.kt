@@ -20,7 +20,13 @@ class Impostazioni(context: Context) {
         _postiDiGioco.value = attivo
     }
 
+    /** Il nome della nostra squadra nei calendari importati, per riconoscerla la volta dopo. */
+    var nomeSquadra: String
+        get() = prefs.getString(NOME_SQUADRA, "").orEmpty()
+        set(valore) = prefs.edit { putString(NOME_SQUADRA, valore) }
+
     private companion object {
         const val POSTI_DI_GIOCO = "posti_di_gioco"
+        const val NOME_SQUADRA = "nome_squadra"
     }
 }
