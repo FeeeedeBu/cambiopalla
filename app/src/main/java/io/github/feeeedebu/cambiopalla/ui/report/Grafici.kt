@@ -78,7 +78,8 @@ val ColoriScuri = ColoriGrafici(
 
 /**
  * Caratteri, misure e colori dei grafici. [proporzione] è l'altezza del grafico dell'andamento
- * rispetto alla larghezza (più bassa nel PDF, dove la pagina è larga).
+ * rispetto alla larghezza (più bassa nel PDF, dove la pagina è larga); [altezzaMassima] la ferma
+ * quando la larghezza è tanta rispetto all'altezza (il telefono girato in orizzontale).
  */
 class StileGrafici(
     val testo: Typeface?,
@@ -86,6 +87,7 @@ class StileGrafici(
     val corpo: Float,
     val proporzione: Float,
     val colori: ColoriGrafici,
+    val altezzaMassima: Float = Float.MAX_VALUE,
 ) {
     fun pennello(dimensione: Float, colore: Int, peso: Int = 400, titolo: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = dimensione
@@ -133,7 +135,7 @@ private fun StileGrafici.righeLegenda(voci: List<Pair<String, Tono>>, larghezza:
     return righe
 }
 
-private fun StileGrafici.altezzaPlot(larghezza: Float) = maxOf(larghezza * proporzione, corpo * 7f)
+private fun StileGrafici.altezzaPlot(larghezza: Float) = maxOf(minOf(larghezza * proporzione, altezzaMassima), corpo * 7f)
 
 private fun StileGrafici.rigaBarra() = corpo * 2.3f
 

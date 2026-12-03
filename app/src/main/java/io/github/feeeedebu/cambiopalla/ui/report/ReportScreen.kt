@@ -1,5 +1,8 @@
 package io.github.feeeedebu.cambiopalla.ui.report
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.material3.TopAppBarDefaults
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -54,6 +57,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -135,10 +139,14 @@ fun ReportScreen(
         }
     }
 
+    // La barra si nasconde scorrendo verso il basso e torna scorrendo verso l'alto: in orizzontale lo spazio è poco.
+    val barra = TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(barra.nestedScrollConnection),
         topBar = {
             TopAppBar(
                 title = { Text("Report partita") },
+                scrollBehavior = barra,
                 navigationIcon = {
                     IconButton(onClick = onIndietro) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Indietro") }
                 },
@@ -204,22 +212,26 @@ internal fun MenuCondividi(formati: List<FormatoFile>, abilitato: Boolean, onSce
 }
 
 @Composable
-internal fun VistaReport(r: Report, modifier: Modifier) {
+internal fun VistaReport(r: Report, modifier: Modifier, inCima: @Composable () -> Unit = {}) {
     val context = LocalContext.current
     val scuro = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val stile = remember(scuro) {
+    // In orizzontale il grafico dell'andamento, largo quanto lo schermo, resterebbe più alto di lui.
+    val altezzaSchermo = LocalConfiguration.current.screenHeightDp
+    val stile = remember(scuro, altezzaSchermo) {
         StileGrafici(
             testo = ResourcesCompat.getFont(context, R.font.nunito),
             titoli = ResourcesCompat.getFont(context, R.font.fredoka),
             corpo = 12f,
             proporzione = 0.36f,
             colori = if (scuro) ColoriScuri else ColoriChiari,
+            altezzaMassima = altezzaSchermo * 0.45f,
         )
     }
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        inCima()
         Intestazione(r)
         r.sezioni.forEach { SezioneVista(it, stile) }
     }
@@ -263,10 +275,12 @@ private fun SezioneVista(s: Sezione, stile: StileGrafici) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(s.titolo, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-            s.indicatori.chunked(2).forEach { coppia ->
+            // Due per riga in verticale, quattro in orizzontale.
+            val perRiga = if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE) 4 else 2
+            s.indicatori.chunked(perRiga).forEach { gruppo ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
-                    coppia.forEach { IndicatoreVista(it, Modifier.weight(1f).fillMaxHeight()) }
-                    if (coppia.size == 1) Spacer(Modifier.weight(1f))
+                    gruppo.forEach { IndicatoreVista(it, Modifier.weight(1f).fillMaxHeight()) }
+                    repeat(perRiga - gruppo.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             s.grafici.forEach { GraficoVista(it, stile) }
@@ -312,13 +326,20 @@ private fun TabellaVista(t: Tabella) = BoxWithConstraints(Modifier.fillMaxWidth(
     // una tabella che ci starebbe solo un po' più stretta si adatta alla scheda invece di scorrere.
     val piena = 1.3f
     val adatta = maxWidth.value / t.larghezze.sum()
-    val scala = if (adatta in 1f..piena) adatta else piena
+    val orizzontale = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val larghezze = when {
+        adatta in 1f..piena -> t.larghezze.map { it * adatta }
+        // In orizzontale lo spazio c'è: un po' più larghe tutte, il resto alle colonne di testo
+        // (nomi e avversari), che in verticale finiscono con i puntini.
+        orizzontale && adatta > piena -> allargata(t, maxWidth.value)
+        else -> t.larghezze.map { it * piena }
+    }
     Column(Modifier.horizontalScroll(rememberScrollState())) {
         t.gruppi?.let { gruppi ->
             Row {
                 var col = 0
                 gruppi.forEach { (nome, quante) ->
-                    val larghezza = t.larghezze.subList(col, col + quante).sum() * scala
+                    val larghezza = larghezze.subList(col, col + quante).sum()
                     Text(
                         nome,
                         modifier = Modifier.width(larghezza.dp),
@@ -330,20 +351,34 @@ private fun TabellaVista(t: Tabella) = BoxWithConstraints(Modifier.fillMaxWidth(
                 }
             }
         }
-        Riga(t, t.intestazioni, scala, intestazione = true, alterna = false)
+        Riga(t, t.intestazioni, larghezze, intestazione = true, alterna = false)
         HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primaryContainer)
-        t.righe.forEachIndexed { i, riga -> Riga(t, riga, scala, intestazione = false, alterna = i % 2 == 0) }
+        t.righe.forEachIndexed { i, riga -> Riga(t, riga, larghezze, intestazione = false, alterna = i % 2 == 0) }
     }
 }
 
+/**
+ * Larghezze delle colonne per [disponibile] dp, quando ce n'è più del necessario: tutte fino a 1,6 volte
+ * la loro misura, poi l'avanzo alle colonne di testo, ciascuna al massimo 3 volte la sua misura.
+ */
+internal fun allargata(t: Tabella, disponibile: Float): List<Float> {
+    val scala = minOf(disponibile / t.larghezze.sum(), 1.6f)
+    val base = t.larghezze.map { it * scala }
+    val testo = t.aSinistra.filter { it in base.indices }
+    val pesoTesto = testo.sumOf { base[it].toDouble() }.toFloat()
+    val avanzo = disponibile - base.sum()
+    if (pesoTesto <= 0f || avanzo <= 0f) return base
+    return base.mapIndexed { i, w -> if (i in testo) minOf(w + avanzo * w / pesoTesto, w * 3f) else w }
+}
+
 @Composable
-private fun Riga(t: Tabella, valori: List<String>, scala: Float, intestazione: Boolean, alterna: Boolean) {
+private fun Riga(t: Tabella, valori: List<String>, larghezze: List<Float>, intestazione: Boolean, alterna: Boolean) {
     val sfondo = if (alterna) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
     Row(Modifier.background(sfondo, RoundedCornerShape(8.dp)).padding(vertical = 5.dp)) {
         valori.forEachIndexed { i, v ->
             Text(
                 v,
-                modifier = Modifier.width((t.larghezze[i] * scala).dp).padding(horizontal = 2.dp),
+                modifier = Modifier.width(larghezze[i].dp).padding(horizontal = 2.dp),
                 textAlign = if (i in t.aSinistra) TextAlign.Start else TextAlign.Center,
                 style = if (intestazione) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodySmall,
                 fontWeight = if (intestazione) FontWeight.Bold else FontWeight.Normal,

@@ -1,9 +1,14 @@
 package io.github.feeeedebu.cambiopalla.ui
 
+import android.content.pm.ActivityInfo
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.feeeedebu.cambiopalla.ui.backup.BackupScreen
@@ -57,11 +62,26 @@ private object Rotte {
     fun azioni(partitaId: Long, setId: Long) = "azioni/$partitaId/$setId"
     fun statistiche(stagioneId: Long) = "statistiche/$stagioneId"
     fun importaCalendario(stagioneId: Long) = "importa-calendario/$stagioneId"
+
+    /**
+     * Le schermate che si possono girare in orizzontale, per leggere tabelle e grafici larghi.
+     * Tutte le altre restano in verticale: nello scouting live il telefono in panchina si inclina
+     * di continuo e lo schermo non deve girarsi a metà scambio.
+     */
+    val GIREVOLI = setOf(REPORT, STATISTICHE)
 }
 
 @Composable
 fun CambioPallaNavHost() {
     val nav = rememberNavController()
+    val activity = LocalActivity.current
+    val voce by nav.currentBackStackEntryAsState()
+    val route = voce?.destination?.route
+    LaunchedEffect(route) {
+        // USER segue il telefono ma rispetta il blocco della rotazione scelto da chi lo usa.
+        activity?.requestedOrientation =
+            if (route in Rotte.GIREVOLI) ActivityInfo.SCREEN_ORIENTATION_USER else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    }
     NavHost(navController = nav, startDestination = Rotte.HOME) {
         composable(Rotte.HOME) {
             HomeScreen(
