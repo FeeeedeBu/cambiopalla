@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
+import io.github.feeeedebu.cambiopalla.data.Ruolo
 import io.github.feeeedebu.cambiopalla.data.SetPartita
 import io.github.feeeedebu.cambiopalla.ui.comuni.NumeroMaglia
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
@@ -164,7 +165,9 @@ private fun Formazione(
                     TextButton(onClick = { onApriAzioni(p.id) }) { Text("Correggi") }
                 }
             }
-            Rete()
+            // La rotazione di partenza: P + zona del palleggiatore, appena ce n'è uno solo in campo.
+            val palleggiatori = vm.zone.withIndex().filter { (_, id) -> id?.let { perId[it] }?.ruolo == Ruolo.PALLEGGIATORE }
+            Rete(rotazione = palleggiatori.singleOrNull()?.let { "P${it.index + 1}" })
             listOf(ZONE_AVANTI, ZONE_DIETRO).forEach { riga ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     riga.forEach { i ->
@@ -229,10 +232,45 @@ private fun Formazione(
     }
 }
 
+/** La rete sopra il campo; a sinistra la rotazione (es. "P1") e la fase, a destra una nota. */
 @Composable
-internal fun Rete() {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Text("RETE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun Rete(rotazione: String? = null, fase: String? = null, nota: String? = null) {
+    Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth()) {
+            Text(
+                "RETE",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+            if (rotazione != null) {
+                Row(Modifier.align(Alignment.CenterStart).padding(bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ) {
+                        Text(rotazione, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 10.dp))
+                    }
+                    if (fase != null) {
+                        Text(
+                            fase,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                }
+            }
+            if (nota != null) {
+                Text(
+                    nota,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(bottom = 3.dp),
+                )
+            }
+        }
         HorizontalDivider(thickness = 3.dp, color = MaterialTheme.colorScheme.primary)
     }
 }

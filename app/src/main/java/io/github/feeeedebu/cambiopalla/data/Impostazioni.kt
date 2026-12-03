@@ -1,0 +1,26 @@
+package io.github.feeeedebu.cambiopalla.data
+
+import android.content.Context
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Preferenze dell'app: restano sul telefono e non vanno nel backup, che contiene solo i dati della squadra. */
+class Impostazioni(context: Context) {
+    private val prefs = context.getSharedPreferences("impostazioni", Context.MODE_PRIVATE)
+
+    private val _postiDiGioco = MutableStateFlow(prefs.getBoolean(POSTI_DI_GIOCO, false))
+
+    /** Nello scouting live i giocatori stanno nei posti di gioco del loro ruolo invece che nelle zone della rotazione. */
+    val postiDiGioco: StateFlow<Boolean> = _postiDiGioco.asStateFlow()
+
+    fun impostaPostiDiGioco(attivo: Boolean) {
+        prefs.edit { putBoolean(POSTI_DI_GIOCO, attivo) }
+        _postiDiGioco.value = attivo
+    }
+
+    private companion object {
+        const val POSTI_DI_GIOCO = "posti_di_gioco"
+    }
+}

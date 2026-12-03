@@ -14,11 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -49,6 +53,7 @@ import io.github.feeeedebu.cambiopalla.ui.comuni.database
 fun HomeScreen(
     onApriStagioni: () -> Unit,
     onApriBackup: () -> Unit,
+    onApriImpostazioni: () -> Unit,
     onApriRosa: (stagioneId: Long) -> Unit,
     onApriCalendario: (stagioneId: Long) -> Unit,
     onScouting: (stagioneId: Long, partitaId: Long) -> Unit,
@@ -62,7 +67,10 @@ fun HomeScreen(
                     Image(painterResource(R.drawable.logo), contentDescription = null, modifier = Modifier.padding(start = 12.dp, end = 4.dp).size(36.dp))
                 },
                 title = { Text("Cambio Palla") },
-                actions = { TextButton(onClick = onApriBackup) { Text("Backup") } },
+                actions = {
+                    TextButton(onClick = onApriBackup) { Text("Backup") }
+                    IconButton(onClick = onApriImpostazioni) { Icon(Icons.Filled.Settings, contentDescription = "Impostazioni") }
+                },
             )
         },
     ) { padding ->

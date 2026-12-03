@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +43,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.feeeedebu.cambiopalla.data.CAMBI_PER_SET
 import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
 import io.github.feeeedebu.cambiopalla.data.Evento
@@ -51,6 +53,9 @@ import io.github.feeeedebu.cambiopalla.data.Squadra
 import io.github.feeeedebu.cambiopalla.data.StatoSet
 import io.github.feeeedebu.cambiopalla.data.TipoEvento
 import io.github.feeeedebu.cambiopalla.data.esito
+import io.github.feeeedebu.cambiopalla.data.etichettaRotazione
+import io.github.feeeedebu.cambiopalla.data.postiDiGioco
+import io.github.feeeedebu.cambiopalla.ui.comuni.impostazioni
 import io.github.feeeedebu.cambiopalla.ui.comuni.NumeroMaglia
 import io.github.feeeedebu.cambiopalla.ui.theme.LocalTabellone
 
@@ -69,6 +74,10 @@ internal fun Live(
     val giocatore = vm.giocatoreScelto ?: s.giocatoreProposto
     val fondamentale = vm.fondamentaleScelto ?: s.fondamentaleProposto
     var dialogo by rememberSaveable { mutableStateOf<Dialogo?>(null) }
+    val inPosti by impostazioni().postiDiGioco.collectAsStateWithLifecycle()
+    val ruoli = remember(perId) { perId.mapValues { it.value.ruolo } }
+    // Nei posti di gioco ogni giocatore sta dove gioca il suo ruolo; altrimenti nella zona della rotazione.
+    val campo = if (inPosti) postiDiGioco(s.inCampo, ruoli, inRicezione = !s.battiamoNoi) else s.inCampo
 
     // In palestra lo schermo non deve spegnersi durante il set.
     val view = LocalView.current
@@ -90,16 +99,20 @@ internal fun Live(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Rete()
+            Rete(
+                rotazione = etichettaRotazione(s, ruoli),
+                fase = if (s.battiamoNoi) "al servizio" else "in ricezione",
+                nota = if (inPosti) "posti di gioco" else "zone",
+            )
             listOf(ZONE_AVANTI, ZONE_DIETRO).forEach { riga ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     riga.forEach { i ->
-                        val id = s.inCampo[i]
+                        val id = campo[i]
                         val g = perId[id]
                         Casella(
                             alto = null,
                             numero = g?.numero?.toString() ?: "?",
-                            basso = (if (i == 0 && s.battiamoNoi) "● " else "") + (g?.cognome ?: ""),
+                            basso = (if (id == s.alServizio) "● " else "") + (g?.cognome ?: ""),
                             evidenziata = true,
                             selezionata = id == giocatore,
                             altezza = 62,

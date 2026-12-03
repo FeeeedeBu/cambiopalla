@@ -55,6 +55,7 @@ import io.github.feeeedebu.cambiopalla.data.cronologia
 import io.github.feeeedebu.cambiopalla.data.partitaFinita
 import io.github.feeeedebu.cambiopalla.data.punto
 import io.github.feeeedebu.cambiopalla.data.puntiDelSet
+import io.github.feeeedebu.cambiopalla.data.etichettaRotazione
 import io.github.feeeedebu.cambiopalla.data.ruota
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
 import kotlinx.coroutines.flow.SharingStarted
@@ -383,7 +384,8 @@ private fun DialogoCorrezione(
                     TextButton(onClick = { giri-- }) { Text("↺ Indietro") }
                     TextButton(onClick = { giri++ }) { Text("Avanti ↻") }
                 }
-                Rete()
+                // Qui le zone restano quelle della rotazione: servono per allinearsi al referto.
+                Rete(rotazione = etichettaRotazione(stato.copy(inCampo = campo, rotazioni = stato.rotazioni + giri), perId.mapValues { it.value.ruolo }))
                 listOf(ZONE_AVANTI, ZONE_DIETRO).forEach { riga ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         riga.forEach { i ->
