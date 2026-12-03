@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -39,10 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.feeeedebu.cambiopalla.data.CAMBI_PER_SET
 import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
@@ -87,112 +90,121 @@ internal fun Live(
     }
 
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        Tabellone(
-            avversario = vm.avversario,
-            f = f,
-            onIndietro = onIndietro,
-            onCambio = { dialogo = Dialogo.CAMBIO },
-            onTimeout = { dialogo = Dialogo.TIMEOUT },
-        )
+        // Sui telefoni alti lo spazio c'è: il punteggio si legge meglio a colpo d'occhio.
+        val grande = LocalConfiguration.current.screenHeightDp >= 800
+        Tabellone(avversario = vm.avversario, f = f, grande = grande, onIndietro = onIndietro)
+        // Uso a una mano: i comandi stanno in basso, vicino al pollice; lo spazio in più dei telefoni
+        // alti resta sopra, sotto il tabellone, che si guarda soltanto.
         // Scorre solo se lo schermo è molto basso: i pulsanti dei punti in fondo restano sempre visibili.
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Rete(
-                rotazione = etichettaRotazione(s, ruoli),
-                fase = if (s.battiamoNoi) "al servizio" else "in ricezione",
-                nota = if (inPosti) "posti di gioco" else "zone",
-            )
-            listOf(ZONE_AVANTI, ZONE_DIETRO).forEach { riga ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    riga.forEach { i ->
-                        val id = campo[i]
-                        val g = perId[id]
-                        Casella(
-                            alto = null,
-                            numero = g?.numero?.toString() ?: "?",
-                            basso = (if (id == s.alServizio) "● " else "") + (g?.cognome ?: ""),
-                            evidenziata = true,
-                            selezionata = id == giocatore,
-                            altezza = 62,
-                            modifier = Modifier.weight(1f),
-                            onClick = { vm.scegliGiocatore(id) },
-                        )
-                    }
-                }
-            }
-            val liberi = f.set.liberi.mapNotNull { perId[it] }
-            if (liberi.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    liberi.forEach { g ->
-                        Casella(
-                            alto = null,
-                            numero = g.numero.toString(),
-                            basso = "${g.cognome} (L)",
-                            evidenziata = false,
-                            selezionata = g.giocatoreId == giocatore,
-                            altezza = 54,
-                            modifier = Modifier.weight(1f),
-                            onClick = { vm.scegliGiocatore(g.giocatoreId) },
-                        )
-                    }
-                    if (liberi.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Fondamentale.entries.forEach { fo ->
-                    Scelta(fo.breve, selezionata = fo == fondamentale, modifier = Modifier.weight(1f)) { vm.scegliFondamentale(fo) }
-                }
-            }
-
-            fondamentale.valutazioni().chunked(3).forEach { riga ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    riga.forEach { v ->
-                        val chi = esito(fondamentale, v)
-                        Surface(
-                            onClick = { giocatore?.let { vm.azione(f.set, it, fondamentale, v) } },
-                            enabled = giocatore != null,
-                            shape = RoundedCornerShape(12.dp),
-                            color = when (chi) {
-                                Squadra.NOI -> MaterialTheme.colorScheme.primary
-                                Squadra.LORO -> MaterialTheme.colorScheme.errorContainer
-                                null -> MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                            contentColor = when (chi) {
-                                Squadra.NOI -> MaterialTheme.colorScheme.onPrimary
-                                Squadra.LORO -> MaterialTheme.colorScheme.onErrorContainer
-                                null -> MaterialTheme.colorScheme.onSurface
-                            },
-                            modifier = Modifier.weight(1f).height(54.dp),
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Text(v.simbolo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Text(
-                                    fondamentale.descrizione(v).orEmpty(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Bottom) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Rete(
+                    rotazione = etichettaRotazione(s, ruoli),
+                    fase = if (s.battiamoNoi) "al servizio" else "in ricezione",
+                    nota = if (inPosti) "posti di gioco" else "zone",
+                )
+                listOf(ZONE_AVANTI, ZONE_DIETRO).forEach { riga ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        riga.forEach { i ->
+                            val id = campo[i]
+                            val g = perId[id]
+                            Casella(
+                                alto = null,
+                                numero = g?.numero?.toString() ?: "?",
+                                basso = (if (id == s.alServizio) "● " else "") + (g?.cognome ?: ""),
+                                evidenziata = true,
+                                selezionata = id == giocatore,
+                                altezza = 62,
+                                modifier = Modifier.weight(1f),
+                                onClick = { vm.scegliGiocatore(id) },
+                            )
                         }
                     }
-                    repeat(3 - riga.size) { Spacer(Modifier.weight(1f)) }
                 }
-            }
+                val liberi = f.set.liberi.mapNotNull { perId[it] }
+                if (liberi.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        liberi.forEach { g ->
+                            Casella(
+                                alto = null,
+                                numero = g.numero.toString(),
+                                basso = "${g.cognome} (L)",
+                                evidenziata = false,
+                                selezionata = g.giocatoreId == giocatore,
+                                altezza = 54,
+                                modifier = Modifier.weight(1f),
+                                onClick = { vm.scegliGiocatore(g.giocatoreId) },
+                            )
+                        }
+                        if (liberi.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Fondamentale.entries.forEach { fo ->
+                        Scelta(fo.breve, selezionata = fo == fondamentale, modifier = Modifier.weight(1f)) { vm.scegliFondamentale(fo) }
+                    }
+                }
+
+                fondamentale.valutazioni().chunked(3).forEach { riga ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        riga.forEach { v ->
+                            val chi = esito(fondamentale, v)
+                            Surface(
+                                onClick = { giocatore?.let { vm.azione(f.set, it, fondamentale, v) } },
+                                enabled = giocatore != null,
+                                shape = RoundedCornerShape(12.dp),
+                                color = when (chi) {
+                                    Squadra.NOI -> MaterialTheme.colorScheme.primary
+                                    Squadra.LORO -> MaterialTheme.colorScheme.errorContainer
+                                    null -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                },
+                                contentColor = when (chi) {
+                                    Squadra.NOI -> MaterialTheme.colorScheme.onPrimary
+                                    Squadra.LORO -> MaterialTheme.colorScheme.onErrorContainer
+                                    null -> MaterialTheme.colorScheme.onSurface
+                                },
+                                modifier = Modifier.weight(1f).height(54.dp),
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                    Text(v.simbolo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        fondamentale.descrizione(v).orEmpty(),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                        repeat(3 - riga.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+
                 Text(
                     if (f.ultimo == null) "Tocca un giocatore, poi la valutazione." else "Ultima: " + descrivi(f.ultimo, perId),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.padding(horizontal = 4.dp),
                 )
-                // Correzioni: modificare un'azione passata o allineare il punteggio al referto.
-                TextButton(onClick = { onApriAzioni(f.set.id) }) { Text("Azioni e correzioni") }
+            }
+        }
+        // Comandi meno frequenti, sopra quelli dei punti ma sempre alla portata del pollice.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 12.dp)) {
+            FilledTonalButton(onClick = { dialogo = Dialogo.CAMBIO }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                Text("Cambio ${s.sostituzioni}/$CAMBI_PER_SET", maxLines = 1)
+            }
+            FilledTonalButton(onClick = { dialogo = Dialogo.TIMEOUT }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                Text("Timeout ${s.timeoutNoi}–${s.timeoutLoro}", maxLines = 1)
+            }
+            // Correzioni: modificare un'azione passata o allineare il punteggio al referto.
+            FilledTonalButton(onClick = { onApriAzioni(f.set.id) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                Text("Correzioni", maxLines = 1)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -250,45 +262,43 @@ internal fun Live(
 private fun Tabellone(
     avversario: String,
     f: FaseScouting.Live,
+    grande: Boolean,
     onIndietro: () -> Unit,
-    onCambio: () -> Unit,
-    onTimeout: () -> Unit,
 ) {
     val s = f.stato
     val (vinti, persi) = f.setGiocati.risultato()
     val colori = LocalTabellone.current
     val chiaro = colori.testo
     Surface(color = colori.sfondo, contentColor = chiaro, shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)) {
-        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = 6.dp)) {
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(bottom = if (grande) 16.dp else 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onIndietro) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Esci dallo scouting") }
                 Text(
                     "Set ${f.set.numero} (set $vinti–$persi) · $avversario",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = if (grande) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onCambio) { Text("Cambi ${s.sostituzioni}/$CAMBI_PER_SET", color = chiaro) }
-                TextButton(onClick = onTimeout) { Text("T.O. ${s.timeoutNoi}–${s.timeoutLoro}", color = chiaro) }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Punteggio("NOI", s.puntiNoi, alServizio = s.battiamoNoi, Modifier.weight(1f), Alignment.Start)
-                Text("–", style = MaterialTheme.typography.headlineMedium)
-                Punteggio("LORO", s.puntiLoro, alServizio = !s.battiamoNoi, Modifier.weight(1f), Alignment.End)
+                Punteggio("NOI", s.puntiNoi, alServizio = s.battiamoNoi, grande, Modifier.weight(1f), Alignment.Start)
+                Text("–", style = if (grande) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineMedium)
+                Punteggio("LORO", s.puntiLoro, alServizio = !s.battiamoNoi, grande, Modifier.weight(1f), Alignment.End)
             }
         }
     }
 }
 
 @Composable
-private fun Punteggio(nome: String, punti: Int, alServizio: Boolean, modifier: Modifier, allineamento: Alignment.Horizontal) {
+private fun Punteggio(nome: String, punti: Int, alServizio: Boolean, grande: Boolean, modifier: Modifier, allineamento: Alignment.Horizontal) {
     Row(modifier, horizontalArrangement = if (allineamento == Alignment.Start) Arrangement.Start else Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-        val etichetta = @Composable { Text(if (alServizio) "● $nome" else nome, style = MaterialTheme.typography.labelLarge) }
+        val etichetta = @Composable { Text(if (alServizio) "● $nome" else nome, style = if (grande) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge) }
         val numero = @Composable {
             Text(
                 punti.toString(),
-                style = MaterialTheme.typography.displaySmall,
+                style = if (grande) MaterialTheme.typography.displayLarge.copy(fontSize = 76.sp, lineHeight = 84.sp)
+                else MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
                 color = LocalTabellone.current.numeri,
                 modifier = Modifier.padding(horizontal = 12.dp),
