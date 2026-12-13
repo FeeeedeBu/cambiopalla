@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- La vibrazione dello scouting live. Android non chiede niente a chi usa l'app. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <application
         android:name=".CambioPallaApp"
         android:allowBackup="true"

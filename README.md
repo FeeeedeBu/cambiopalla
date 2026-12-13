@@ -10,6 +10,7 @@ App Android per lo scouting delle partite di pallavolo della propria squadra: si
 - Stagioni, competizioni, gironi e amichevoli
 - Import del calendario da CSV o Excel, anche quello di tutto il girone (si tengono solo le nostre partite)
 - Scouting live di battuta, ricezione, attacco, muro, difesa e alzata, con punteggio e rotazioni automatici
+- Vibrazione quando un'azione è stata salvata, con un ritmo diverso per punto nostro, punto loro e annullamento
 - Libero automatico al posto del centrale in seconda linea, con la possibilità di dire che stavolta non entra
 - Come è nato il punto (errore o fallo loro, attacco, ace, muro…) con un tocco dopo "Punto noi" / "Punto loro"
 - Rotazione avversaria: si indica dove parte il loro palleggiatore e l'app la segue da sola
