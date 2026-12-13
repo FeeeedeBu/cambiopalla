@@ -20,6 +20,7 @@ App Android per lo scouting delle partite di pallavolo della propria squadra: si
   attacco in cambio palla e contrattacco, distribuzione dell'alzata, rotazione avversaria
 - Statistiche di stagione: totali, partita dopo partita, filtri per competizione, avversario e giocatore, confronto tra due partite
 - Condivisione con il menu Condividi di Android: report in PDF, tabelle in Excel, immagine del risultato
+- Tre grafiche tra cui scegliere nelle impostazioni: Giovanile, Campo e Referto, tutte in chiaro e in scuro
 - Funziona senza rete: i dati restano sul telefono
 - Backup completo su file (telefono, Drive, email) e ripristino
 

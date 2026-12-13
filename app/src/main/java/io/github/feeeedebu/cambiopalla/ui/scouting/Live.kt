@@ -1,8 +1,10 @@
 package io.github.feeeedebu.cambiopalla.ui.scouting
 
+import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,15 +18,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -51,7 +54,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.delay
 import io.github.feeeedebu.cambiopalla.data.CAMBI_PER_SET
 import io.github.feeeedebu.cambiopalla.data.CausaPunto
 import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
@@ -61,14 +63,20 @@ import io.github.feeeedebu.cambiopalla.data.Irregolarita
 import io.github.feeeedebu.cambiopalla.data.Ruolo
 import io.github.feeeedebu.cambiopalla.data.Squadra
 import io.github.feeeedebu.cambiopalla.data.StatoSet
+import io.github.feeeedebu.cambiopalla.data.Tema
 import io.github.feeeedebu.cambiopalla.data.TipoEvento
 import io.github.feeeedebu.cambiopalla.data.esito
 import io.github.feeeedebu.cambiopalla.data.etichettaRotazione
 import io.github.feeeedebu.cambiopalla.data.palleggioLoro
 import io.github.feeeedebu.cambiopalla.data.postiDiGioco
-import io.github.feeeedebu.cambiopalla.ui.comuni.impostazioni
 import io.github.feeeedebu.cambiopalla.ui.comuni.NumeroMaglia
+import io.github.feeeedebu.cambiopalla.ui.comuni.impostazioni
+import io.github.feeeedebu.cambiopalla.ui.theme.LocalScouting
 import io.github.feeeedebu.cambiopalla.ui.theme.LocalTabellone
+import io.github.feeeedebu.cambiopalla.ui.theme.LocalTema
+import io.github.feeeedebu.cambiopalla.ui.theme.angoli
+import io.github.feeeedebu.cambiopalla.ui.theme.formaPulsante
+import kotlinx.coroutines.delay
 
 private enum class Dialogo { CAMBIO, TIMEOUT }
 
@@ -119,40 +127,68 @@ internal fun Live(
         onDispose { view.keepScreenOn = false }
     }
 
+    val tema = LocalTema.current
+    val colori = LocalScouting.current
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         // Sui telefoni alti lo spazio c'è: il punteggio si legge meglio a colpo d'occhio.
         val grande = LocalConfiguration.current.screenHeightDp >= 800
-        Tabellone(avversario = vm.avversario, f = f, grande = grande, onIndietro = onIndietro)
+        // I tabelloni con le lucine sono più alti: con lo schermo in orizzontale si usa la versione compatta.
+        val conLucineGrande = grande && LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
+        when (tema) {
+            Tema.GIOVANILE -> Tabellone(avversario = vm.avversario, f = f, grande = grande, onIndietro = onIndietro)
+            Tema.CAMPO -> TabelloneCampo(avversario = vm.avversario, f = f, grande = conLucineGrande, onIndietro = onIndietro)
+            Tema.REFERTO -> TabelloneReferto(avversario = vm.avversario, f = f, grande = conLucineGrande, onIndietro = onIndietro)
+        }
         // Uso a una mano: i comandi stanno in basso, vicino al pollice; lo spazio in più dei telefoni
         // alti resta sopra, sotto il tabellone, che si guarda soltanto.
         // Scorre solo se lo schermo è molto basso: i pulsanti dei punti in fondo restano sempre visibili.
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Bottom) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+            val altezzaCampo = altezzaCampo(maxHeight, conLibero = f.set.liberi.isNotEmpty())
             Column(
                 Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Rete(
-                    rotazione = etichettaRotazione(s, ruoli),
-                    fase = if (s.battiamoNoi) "al servizio" else "in ricezione",
-                    nota = if (inPosti) "posti di gioco" else "zone",
-                    avversario = zonaPalleggioLoro?.let { "Avv P$it" } ?: "Avv ?",
-                    onAvversario = { sceltaAvversario = true },
-                )
-                listOf(ZONE_AVANTI, ZONE_DIETRO).forEach { riga ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        riga.forEach { i ->
-                            val id = campo[i]
-                            val g = perId[id]
-                            Casella(
-                                alto = null,
-                                numero = g?.numero?.toString() ?: "?",
-                                basso = (if (id == s.alServizio) "● " else "") + (g?.cognome ?: "") + (if (id == s.libero) " (L)" else ""),
-                                evidenziata = true,
-                                selezionata = id == giocatore,
-                                altezza = 62,
-                                modifier = Modifier.weight(1f),
-                                onClick = { vm.scegliGiocatore(id) },
-                            )
+                val rotazione = etichettaRotazione(s, ruoli)
+                val faseGioco = if (s.battiamoNoi) "al servizio" else "in ricezione"
+                val nota = if (inPosti) "posti di gioco" else "zone"
+                val rotazioneLoro = zonaPalleggioLoro?.let { "Avv P$it" } ?: "Avv ?"
+                if (tema == Tema.CAMPO) {
+                    RigaRotazione(rotazione, faseGioco, nota, rotazioneLoro, onAvversario = { sceltaAvversario = true })
+                    fun posti(riga: List<Int>) = riga.map { i ->
+                        val id = campo[i]
+                        val g = perId[id]
+                        PostoInCampo(
+                            giocatoreId = id,
+                            numero = g?.numero?.toString() ?: "?",
+                            nome = (g?.cognome ?: "") + (if (id == s.libero) " (L)" else ""),
+                            libero = id == s.libero,
+                            alServizio = id == s.alServizio,
+                        )
+                    }
+                    CampoDallAlto(posti(ZONE_AVANTI), posti(ZONE_DIETRO), giocatore, altezzaCampo, onScelta = { vm.scegliGiocatore(it) })
+                } else {
+                    Rete(rotazione, faseGioco, nota, rotazioneLoro, onAvversario = { sceltaAvversario = true })
+                    // Nel referto le caselle si toccano, come in una tabella.
+                    val referto = tema == Tema.REFERTO
+                    Column(verticalArrangement = Arrangement.spacedBy(if (referto) 0.dp else 6.dp)) {
+                        listOf(ZONE_AVANTI, ZONE_DIETRO).forEach { riga ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(if (referto) 0.dp else 8.dp)) {
+                                riga.forEach { i ->
+                                    val id = campo[i]
+                                    val g = perId[id]
+                                    Casella(
+                                        alto = null,
+                                        numero = g?.numero?.toString() ?: "?",
+                                        basso = (if (id == s.alServizio) "● " else "") + (g?.cognome ?: "") + (if (id == s.libero) " (L)" else ""),
+                                        evidenziata = true,
+                                        selezionata = id == giocatore,
+                                        altezza = if (referto && !grande) 58 else 62,
+                                        angolo = if (referto && !inPosti) ZONE_ROMANE[i] else null,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = { vm.scegliGiocatore(id) },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -200,16 +236,16 @@ internal fun Live(
                             Surface(
                                 onClick = { giocatore?.let { vm.azione(f.set, it, fondamentale, v) } },
                                 enabled = giocatore != null,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = angoli(12.dp),
                                 color = when (chi) {
-                                    Squadra.NOI -> MaterialTheme.colorScheme.primary
-                                    Squadra.LORO -> MaterialTheme.colorScheme.errorContainer
-                                    null -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                    Squadra.NOI -> colori.noi
+                                    Squadra.LORO -> colori.loro
+                                    null -> colori.neutro
                                 },
                                 contentColor = when (chi) {
-                                    Squadra.NOI -> MaterialTheme.colorScheme.onPrimary
-                                    Squadra.LORO -> MaterialTheme.colorScheme.onErrorContainer
-                                    null -> MaterialTheme.colorScheme.onSurface
+                                    Squadra.NOI -> colori.suNoi
+                                    Squadra.LORO -> colori.suLoro
+                                    null -> colori.suNeutro
                                 },
                                 modifier = Modifier.weight(1f).height(54.dp),
                             ) {
@@ -240,40 +276,43 @@ internal fun Live(
         }
         // Comandi meno frequenti, sopra quelli dei punti ma sempre alla portata del pollice.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 12.dp)) {
-            FilledTonalButton(onClick = { dialogo = Dialogo.CAMBIO }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                Text("Cambio ${s.sostituzioni}/$CAMBI_PER_SET", maxLines = 1)
+            FilledTonalButton(shape = formaPulsante(), onClick = { dialogo = Dialogo.CAMBIO }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                TestoComando("Cambio ${s.sostituzioni}/$CAMBI_PER_SET")
             }
-            FilledTonalButton(onClick = { dialogo = Dialogo.TIMEOUT }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                Text("Timeout ${s.timeoutNoi}–${s.timeoutLoro}", maxLines = 1)
+            FilledTonalButton(shape = formaPulsante(), onClick = { dialogo = Dialogo.TIMEOUT }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                // Negli altri temi i time-out si contano già dalle lucine del tabellone.
+                TestoComando(if (tema == Tema.GIOVANILE) "Timeout ${s.timeoutNoi}–${s.timeoutLoro}" else "Timeout")
             }
             // I numeri per il time-out, senza lasciare lo scouting.
-            FilledTonalButton(onClick = { numeriAperti = true }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                Text("Numeri", maxLines = 1)
+            FilledTonalButton(shape = formaPulsante(), onClick = { numeriAperti = true }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                TestoComando("Numeri")
             }
             // Correzioni: modificare un'azione passata o allineare il punteggio al referto.
-            FilledTonalButton(onClick = { onApriAzioni(f.set.id) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                Text("Correzioni", maxLines = 1)
+            FilledTonalButton(shape = formaPulsante(), onClick = { onApriAzioni(f.set.id) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                TestoComando("Correzioni")
             }
         }
         if (causa != null) {
             CausaPuntoRiga(causa, onScelta = vm::impostaCausa, onChiudi = vm::lasciaCausa)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                OutlinedButton(onClick = { vm.annulla(f.set) }, enabled = f.ultimo != null, modifier = Modifier.weight(1f).height(52.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
+                OutlinedButton(shape = formaPulsante(), onClick = { vm.annulla(f.set) }, enabled = f.ultimo != null, modifier = Modifier.weight(1f).height(52.dp), contentPadding = PaddingValues(horizontal = 4.dp)) {
                     Text("Annulla")
                 }
                 Button(
+                    shape = formaPulsante(),
                     onClick = { vm.punto(f.set, Squadra.NOI, s) },
                     modifier = Modifier.weight(1f).height(52.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp),
                 ) { Text("Punto noi") }
                 Button(
+                    shape = formaPulsante(),
                     onClick = { vm.punto(f.set, Squadra.LORO, s) },
                     modifier = Modifier.weight(1f).height(52.dp),
                     contentPadding = PaddingValues(horizontal = 4.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        containerColor = colori.loro,
+                        contentColor = colori.suLoro,
                     ),
                 ) { Text("Punto loro") }
         }
@@ -330,6 +369,13 @@ internal fun Live(
             dismissButton = { TextButton(onClick = { vm.annulla(f.set) }) { Text("Annulla ultimo punto") } },
         )
     }
+}
+
+/** Il testo dei quattro comandi: sui telefoni stretti si rimpicciolisce, invece di perdere il conteggio. */
+@Composable
+private fun TestoComando(testo: String) {
+    val misura = MaterialTheme.typography.labelLarge.fontSize
+    Text(testo, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = misura, stepSize = 0.5.sp))
 }
 
 /** Dopo Punto noi / Punto loro: come è nato il punto, con un tocco; si può ignorare. */
@@ -428,7 +474,7 @@ private fun Punteggio(nome: String, punti: Int, alServizio: Boolean, grande: Boo
 private fun Scelta(testo: String, selezionata: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
+        shape = angoli(8.dp),
         color = if (selezionata) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant,
         contentColor = if (selezionata) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.height(40.dp),

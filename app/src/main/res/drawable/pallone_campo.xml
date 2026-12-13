@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il pallone del logo da solo, con i colori del tema Campo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="44dp"
+    android:viewportWidth="44"
+    android:viewportHeight="44">
+    <group android:translateX="-32" android:translateY="-32">
+        <path android:fillColor="#FFFFFF" android:pathData="M54,34a20,20 0,1 1,0 40a20,20 0,1 1,0 -40z"
+            android:strokeColor="#07333D" android:strokeWidth="3" />
+        <group>
+            <clip-path android:pathData="M54,34a20,20 0,1 1,0 40a20,20 0,1 1,0 -40z" />
+            <group android:pivotX="54" android:pivotY="54" android:rotation="0">
+                <path android:fillColor="#00000000" android:pathData="M54,54C50,46 44,40 36,38M58.5,47C55,40 49,35 42,33.5"
+                    android:strokeColor="#07333D" android:strokeLineCap="round" android:strokeWidth="3" />
+            </group>
+            <group android:pivotX="54" android:pivotY="54" android:rotation="120">
+                <path android:fillColor="#00000000" android:pathData="M54,54C50,46 44,40 36,38M58.5,47C55,40 49,35 42,33.5"
+                    android:strokeColor="#07333D" android:strokeLineCap="round" android:strokeWidth="3" />
+            </group>
+            <group android:pivotX="54" android:pivotY="54" android:rotation="240">
+                <path android:fillColor="#00000000" android:pathData="M54,54C50,46 44,40 36,38M58.5,47C55,40 49,35 42,33.5"
+                    android:strokeColor="#07333D" android:strokeLineCap="round" android:strokeWidth="3" />
+            </group>
+        </group>
+    </group>
+</vector>

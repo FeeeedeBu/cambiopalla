@@ -1,5 +1,6 @@
 package io.github.feeeedebu.cambiopalla.ui.scouting
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -48,12 +48,20 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.feeeedebu.cambiopalla.data.ConvocatoInCampo
 import io.github.feeeedebu.cambiopalla.data.Ruolo
 import io.github.feeeedebu.cambiopalla.data.SetPartita
+import io.github.feeeedebu.cambiopalla.data.Tema
 import io.github.feeeedebu.cambiopalla.ui.comuni.NumeroMaglia
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
+import io.github.feeeedebu.cambiopalla.ui.theme.LocalTema
+import io.github.feeeedebu.cambiopalla.ui.theme.angoli
+import io.github.feeeedebu.cambiopalla.ui.theme.formaPulsante
+import io.github.feeeedebu.cambiopalla.ui.theme.pillola
 
 /** Ordine delle zone come si vedono dal fondo del nostro campo: rete in alto. */
 internal val ZONE_AVANTI = listOf(3, 2, 1) // indici di zona 4, 3, 2
 internal val ZONE_DIETRO = listOf(4, 5, 0) // indici di zona 5, 6, 1
+
+/** Le zone in numeri romani, come sul referto; indice 0 = zona 1. */
+internal val ZONE_ROMANE = listOf("I", "II", "III", "IV", "V", "VI")
 
 @Composable
 fun ScoutingScreen(
@@ -118,7 +126,7 @@ private fun Messaggio(padding: PaddingValues, titolo: String, testo: String, pul
     ) {
         Text(titolo, style = MaterialTheme.typography.titleLarge)
         Text(testo, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onClick = onPulsante) { Text(pulsante) }
+        Button(shape = formaPulsante(), onClick = onPulsante) { Text(pulsante) }
     }
 }
 
@@ -143,7 +151,7 @@ private fun Formazione(
         azioni = {
             // Tra un set e l'altro: il riepilogo dei set giocati.
             if (f.precedente != null) TextButton(onClick = onApriReport) { Text("Report") }
-            Button(onClick = { vm.iniziaSet(f.numero) }, enabled = vm.formazioneCompleta, modifier = Modifier.padding(end = 8.dp)) {
+            Button(shape = formaPulsante(), onClick = { vm.iniziaSet(f.numero) }, enabled = vm.formazioneCompleta, modifier = Modifier.padding(end = 8.dp)) {
                 Text("Inizia")
             }
         },
@@ -265,7 +273,7 @@ internal fun Rete(
             if (rotazione != null) {
                 Row(Modifier.align(Alignment.CenterStart).padding(bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Surface(
-                        shape = RoundedCornerShape(50),
+                        shape = pillola(),
                         color = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ) {
@@ -288,7 +296,7 @@ internal fun Rete(
                 if (avversario != null) {
                     Surface(
                         onClick = onAvversario,
-                        shape = RoundedCornerShape(50),
+                        shape = pillola(),
                         color = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.padding(start = 6.dp),
@@ -302,7 +310,7 @@ internal fun Rete(
     }
 }
 
-/** Una casella del campo: zona o giocatore, con numero grande al centro. */
+/** Una casella del campo: zona o giocatore, con numero grande al centro; [angolo] è una nota in alto a sinistra. */
 @Composable
 internal fun Casella(
     alto: String?,
@@ -312,16 +320,21 @@ internal fun Casella(
     modifier: Modifier = Modifier,
     selezionata: Boolean = false,
     altezza: Int = 76,
+    angolo: String? = null,
     onClick: () -> Unit,
 ) {
+    val referto = LocalTema.current == Tema.REFERTO
     val colore = when {
         selezionata -> MaterialTheme.colorScheme.tertiary
+        // Riquadri bianchi da compilare; grigio chi è fuori dal campo.
+        referto && evidenziata -> MaterialTheme.colorScheme.surfaceContainerLowest
         evidenziata -> MaterialTheme.colorScheme.primaryContainer
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
+        shape = angoli(12.dp),
+        border = if (referto) BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline) else null,
         color = colore,
         contentColor = if (selezionata) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface,
         modifier = modifier.height(altezza.dp),
@@ -334,6 +347,12 @@ internal fun Casella(
             if (alto != null) Text(alto, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             Text(numero, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(basso, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (angolo != null) {
+            // Nel suo riquadro il testo resta piccolo: a tutta casella coprirebbe numero e nome ai lettori di schermo.
+            Box {
+                Text(angolo, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 6.dp, top = 3.dp))
+            }
         }
     }
 }
@@ -364,7 +383,7 @@ private fun Risultato(
                 TextButton(onClick = { onApriAzioni(it.id) }) { Text("Correggi") }
             }
         }
-        Button(onClick = onApriReport, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Report e condivisione") }
+        Button(shape = formaPulsante(), onClick = onApriReport, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Report e condivisione") }
         TextButton(onClick = onIndietro, modifier = Modifier.fillMaxWidth()) { Text("Fatto") }
     }
 }

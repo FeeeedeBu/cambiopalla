@@ -24,13 +24,13 @@ import io.github.feeeedebu.cambiopalla.data.numeriTimeout
 import io.github.feeeedebu.cambiopalla.data.palleggioLoroIniziale
 import io.github.feeeedebu.cambiopalla.data.partitaFinita
 import io.github.feeeedebu.cambiopalla.data.puntiDelSet
+import io.github.feeeedebu.cambiopalla.data.setPerVincere
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface FaseScouting {
     data object Caricamento : FaseScouting
@@ -46,7 +47,17 @@ sealed interface FaseScouting {
     /** Formazione di partenza del set [numero]; [giocati] sono i set già chiusi, da poter correggere. */
     data class Formazione(val numero: Int, val precedente: SetPartita?, val giocati: List<SetPartita>) : FaseScouting
 
-    data class Live(val set: SetPartita, val stato: StatoSet, val ultimo: Evento?, val setGiocati: List<SetPartita>) : FaseScouting
+
+    /** [puntiSet] è il traguardo del set in corso, [setPerVincere] quello della partita. */
+    data class Live(
+        val set: SetPartita,
+        val stato: StatoSet,
+        val ultimo: Evento?,
+        val setGiocati: List<SetPartita>,
+        val puntiSet: Int,
+        val setPerVincere: Int,
+    ) : FaseScouting
+
     data class Finita(val set: List<SetPartita>) : FaseScouting
 }
 
@@ -84,7 +95,8 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
         when {
             comp == null -> flowOf(FaseScouting.Caricamento)
             aperto != null -> scouting.eventi(aperto.id).map { eventi ->
-                FaseScouting.Live(aperto, calcolaSet(aperto, eventi, comp.puntiDelSet(aperto.numero)), eventi.lastOrNull(), set)
+                val puntiSet = comp.puntiDelSet(aperto.numero)
+                FaseScouting.Live(aperto, calcolaSet(aperto, eventi, puntiSet), eventi.lastOrNull(), set, puntiSet, comp.setPerVincere())
             }
             set.isNotEmpty() && comp.partitaFinita(vinti, persi) -> flowOf(FaseScouting.Finita(set))
             conv.isEmpty() -> flowOf(FaseScouting.SenzaConvocati)

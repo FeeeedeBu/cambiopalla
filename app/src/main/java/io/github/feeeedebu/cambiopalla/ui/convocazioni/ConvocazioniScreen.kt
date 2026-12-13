@@ -34,15 +34,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.feeeedebu.cambiopalla.data.OrigineLista
 import io.github.feeeedebu.cambiopalla.data.RigaConvocato
 import io.github.feeeedebu.cambiopalla.data.StatoGiocatore
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
+import io.github.feeeedebu.cambiopalla.ui.theme.formaPulsante
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,6 +69,7 @@ fun ConvocazioniScreen(
                 },
                 actions = {
                     Button(
+                        shape = formaPulsante(),
                         onClick = { vm.salva(onFatto) },
                         enabled = vm.pronto && salvabile,
                         modifier = Modifier.padding(end = 8.dp),
@@ -92,7 +94,7 @@ fun ConvocazioniScreen(
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Button(onClick = onApriRosa) { Text("Vai alla rosa") }
+                Button(shape = formaPulsante(), onClick = onApriRosa) { Text("Vai alla rosa") }
             }
             return@Scaffold
         }
