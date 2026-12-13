@@ -2,7 +2,7 @@
 
 Cambio Palla serve a fare lo scouting delle partite della tua squadra dal telefono, in panchina o in tribuna. Per ogni tocco registri chi lo ha fatto e come è andato. Punteggio, rotazioni e statistiche li calcola l'app, e a fine set o a fine partita hai un report da condividere con lo staff.
 
-Le schermate di questo manuale vengono da una squadra di prova: nomi e numeri sono inventati.
+Le schermate di questo manuale vengono da una squadra di prova: nomi e numeri sono inventati. Quasi tutte usano la grafica di partenza, Giovanile; le altre due sono nel [capitolo 11](#11-impostazioni).
 
 **Indice**
 
@@ -122,7 +122,7 @@ Dal secondo set l'app propone la formazione di partenza del set prima: basta cam
 
 <img src="img/live.png" width="260" alt="Scouting live">
 
-Dall'alto in basso:
+Dall'alto in basso (con le grafiche Campo e Referto cambiano tabellone e campo, ma i comandi sono gli stessi e negli stessi posti):
 
 - Il **tabellone**: il pallino indica chi batte.
 - La riga della rotazione: **P3 al servizio** è la nostra rotazione (P1–P6 è la zona del palleggiatore) e se battiamo o riceviamo. A destra **Avv P…** è la loro rotazione.
@@ -174,7 +174,7 @@ Ci sono casi in cui il libero non entra. Tocca la casella: scegli quale libero e
 ### Cambi e time-out
 
 - **Cambio** (con il conteggio, per esempio "Cambio 2/6"): scegli chi esce e chi entra. L'app segue il regolamento: 6 cambi per set, la riserva entra una volta e il titolare rientra solo al suo posto. Un cambio fuori regola (un infortunio, un campionato con regole diverse) lo puoi registrare lo stesso con **Registra comunque**.
-- **Timeout** (con il conteggio "noi–loro"): scegli se è nostro o loro. Dopo il time-out si apre da solo il pannello dei numeri.
+- **Timeout** (con il conteggio "noi–loro"; in Campo e Referto il conteggio è nelle lucine del tabellone): scegli se è nostro o loro. Dopo il time-out si apre da solo il pannello dei numeri.
 
 ### I numeri per il time-out
 
@@ -276,9 +276,11 @@ Il file contiene i dati dei giocatori, spesso minorenni: tienilo per te o condiv
 
 **Grafica**: l'aspetto di tutta l'app. Si cambia con un tocco, senza perdere niente, e segue il tema chiaro o scuro del telefono.
 
-- **Giovanile**: viola e giallo, forme morbide. È quella di partenza, e quella delle immagini di questo manuale.
+- **Giovanile**: viola e giallo, forme morbide. È quella di partenza.
 - **Campo**: nello scouting live i giocatori stanno su un campo visto dall'alto, con la rete in cima e il pallone accanto a chi batte; il libero ha il cerchio scuro.
 - **Referto**: carta e inchiostro, noi in blu e loro in rosso, con le zone in numeri romani. Sugli schermi alti ci sono anche i punti da sbarrare.
+
+<img src="img/live-campo.png" width="260" alt="Scouting live con la grafica Campo"> <img src="img/live-referto.png" width="260" alt="Scouting live con la grafica Referto">
 
 In Campo e Referto i set vinti e i time-out sono lucine sul tabellone, accanto o sotto al punteggio: piene quelle fatte, vuote quelle che restano. I PDF e le immagini da condividere sono uguali con ogni grafica.
 
