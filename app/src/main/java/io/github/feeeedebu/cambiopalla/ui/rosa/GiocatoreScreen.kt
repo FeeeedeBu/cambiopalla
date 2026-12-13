@@ -46,6 +46,7 @@ import io.github.feeeedebu.cambiopalla.data.Ruolo
 import io.github.feeeedebu.cambiopalla.data.StatoGiocatore
 import io.github.feeeedebu.cambiopalla.ui.comuni.DialogoConfermaEliminazione
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
+import io.github.feeeedebu.cambiopalla.ui.theme.formaPulsante
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -78,6 +79,7 @@ fun GiocatoreScreen(
                     }
                     // Sempre visibile: sui telefoni piccoli il fondo del modulo resta sotto la tastiera.
                     Button(
+                        shape = formaPulsante(),
                         onClick = { vm.salva(onFatto) },
                         enabled = m.valido,
                         modifier = Modifier.padding(end = 8.dp),

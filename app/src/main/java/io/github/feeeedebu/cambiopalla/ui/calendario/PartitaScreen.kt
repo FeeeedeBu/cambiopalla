@@ -59,6 +59,7 @@ import io.github.feeeedebu.cambiopalla.ui.comuni.dataDaMillisUtc
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
 import io.github.feeeedebu.cambiopalla.ui.comuni.lunga
 import io.github.feeeedebu.cambiopalla.ui.comuni.millisUtc
+import io.github.feeeedebu.cambiopalla.ui.theme.formaPulsante
 import java.time.LocalTime
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -96,7 +97,7 @@ fun PartitaScreen(
                             Icon(Icons.Filled.Delete, contentDescription = "Elimina partita")
                         }
                     }
-                    Button(onClick = { vm.salva(onFatto) }, enabled = m.valido, modifier = Modifier.padding(end = 8.dp)) {
+                    Button(shape = formaPulsante(), onClick = { vm.salva(onFatto) }, enabled = m.valido, modifier = Modifier.padding(end = 8.dp)) {
                         Text("Salva")
                     }
                 },
@@ -126,11 +127,11 @@ fun PartitaScreen(
                                 style = MaterialTheme.typography.titleMedium,
                             )
                         }
-                        Button(onClick = onApriConvocati) { Text(if (convocati == 0) "Prepara" else "Modifica") }
+                        Button(shape = formaPulsante(), onClick = onApriConvocati) { Text(if (convocati == 0) "Prepara" else "Modifica") }
                     }
                 }
                 if (convocati > 0) {
-                    Button(onClick = onScouting, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Button(shape = formaPulsante(), onClick = onScouting, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                         Text(
                             when (m.stato) {
                                 StatoPartita.IN_CORSO -> "Riprendi scouting"
@@ -192,10 +193,10 @@ fun PartitaScreen(
 
             Sezione("Data e ora") {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { sceltaData = true }, modifier = Modifier.weight(2f).height(56.dp)) {
+                    OutlinedButton(shape = formaPulsante(), onClick = { sceltaData = true }, modifier = Modifier.weight(2f).height(56.dp)) {
                         Text(m.data.lunga())
                     }
-                    OutlinedButton(onClick = { sceltaOra = true }, modifier = Modifier.weight(1f).height(56.dp)) {
+                    OutlinedButton(shape = formaPulsante(), onClick = { sceltaOra = true }, modifier = Modifier.weight(1f).height(56.dp)) {
                         Text(m.ora.breve())
                     }
                 }

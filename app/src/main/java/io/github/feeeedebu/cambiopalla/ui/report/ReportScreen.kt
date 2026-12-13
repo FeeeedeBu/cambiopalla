@@ -1,35 +1,23 @@
 package io.github.feeeedebu.cambiopalla.ui.report
 
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.material3.TopAppBarDefaults
 import android.content.res.Configuration
-import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.core.content.res.ResourcesCompat
-import io.github.feeeedebu.cambiopalla.R
-import io.github.feeeedebu.cambiopalla.ui.theme.LocalTabellone
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -38,39 +26,55 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.feeeedebu.cambiopalla.R
 import io.github.feeeedebu.cambiopalla.data.CambioPallaDatabase
+import io.github.feeeedebu.cambiopalla.data.Tema
 import io.github.feeeedebu.cambiopalla.data.analizzaPartita
 import io.github.feeeedebu.cambiopalla.ui.comuni.comeDataOra
 import io.github.feeeedebu.cambiopalla.ui.comuni.dataOraBreve
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
+import io.github.feeeedebu.cambiopalla.ui.theme.LocalTabellone
+import io.github.feeeedebu.cambiopalla.ui.theme.LocalTema
+import io.github.feeeedebu.cambiopalla.ui.theme.angoli
+import io.github.feeeedebu.cambiopalla.ui.theme.formaPulsante
+import io.github.feeeedebu.cambiopalla.ui.theme.pillola
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -177,7 +181,7 @@ fun ReportScreen(
 internal fun MenuCondividi(formati: List<FormatoFile>, abilitato: Boolean, onScelta: (FormatoFile) -> Unit) {
     var aperto by remember { mutableStateOf(false) }
     Box(Modifier.padding(end = 8.dp)) {
-        Button(onClick = { aperto = true }, enabled = abilitato) {
+        Button(shape = formaPulsante(), onClick = { aperto = true }, enabled = abilitato) {
             Icon(Icons.Filled.Share, contentDescription = null)
             Text("Condividi", modifier = Modifier.padding(start = 6.dp))
         }
@@ -217,13 +221,19 @@ internal fun VistaReport(r: Report, modifier: Modifier, inCima: @Composable () -
     val scuro = MaterialTheme.colorScheme.background.luminance() < 0.5f
     // In orizzontale il grafico dell'andamento, largo quanto lo schermo, resterebbe più alto di lui.
     val altezzaSchermo = LocalConfiguration.current.screenHeightDp
-    val stile = remember(scuro, altezzaSchermo) {
+    val tema = LocalTema.current
+    val stile = remember(tema, scuro, altezzaSchermo) {
+        val (testo, titoli) = when (tema) {
+            Tema.GIOVANILE -> R.font.nunito to R.font.fredoka
+            Tema.CAMPO -> R.font.barlow_medium to R.font.barlow_condensed_bold
+            Tema.REFERTO -> R.font.plex_condensed_medium to R.font.plex_condensed_bold
+        }
         StileGrafici(
-            testo = ResourcesCompat.getFont(context, R.font.nunito),
-            titoli = ResourcesCompat.getFont(context, R.font.fredoka),
+            testo = ResourcesCompat.getFont(context, testo),
+            titoli = ResourcesCompat.getFont(context, titoli),
             corpo = 12f,
             proporzione = 0.36f,
-            colori = if (scuro) ColoriScuri else ColoriChiari,
+            colori = coloriGrafici(tema, scuro),
             altezzaMassima = altezzaSchermo * 0.45f,
         )
     }
@@ -242,7 +252,7 @@ internal fun VistaReport(r: Report, modifier: Modifier, inCima: @Composable () -
 @Composable
 private fun Intestazione(r: Report) {
     val colori = LocalTabellone.current
-    Surface(color = colori.sfondo, contentColor = colori.testo, shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
+    Surface(color = colori.sfondo, contentColor = colori.testo, shape = angoli(26.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(r.titolo, style = MaterialTheme.typography.headlineSmall)
             Text(r.dettagli, style = MaterialTheme.typography.bodySmall, color = colori.testo.copy(alpha = 0.85f))
@@ -252,7 +262,7 @@ private fun Intestazione(r: Report) {
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 r.parziali.forEach { p ->
-                    Surface(color = colori.testo.copy(alpha = 0.16f), shape = RoundedCornerShape(50)) {
+                    Surface(color = colori.testo.copy(alpha = 0.16f), shape = pillola()) {
                         Text(
                             p,
                             style = MaterialTheme.typography.labelLarge,
@@ -269,7 +279,7 @@ private fun Intestazione(r: Report) {
 private fun SezioneVista(s: Sezione, stile: StileGrafici) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shape = RoundedCornerShape(22.dp),
+        shape = angoli(22.dp),
         border = BorderStroke(2.dp, MaterialTheme.colorScheme.primaryContainer),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -292,7 +302,7 @@ private fun SezioneVista(s: Sezione, stile: StileGrafici) {
 
 @Composable
 private fun IndicatoreVista(i: Indicatore, modifier: Modifier) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp), modifier = modifier) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = angoli(16.dp), modifier = modifier) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(i.etichetta, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             Text(i.valore, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -374,7 +384,7 @@ internal fun allargata(t: Tabella, disponibile: Float): List<Float> {
 @Composable
 private fun Riga(t: Tabella, valori: List<String>, larghezze: List<Float>, intestazione: Boolean, alterna: Boolean) {
     val sfondo = if (alterna) MaterialTheme.colorScheme.surfaceContainer else Color.Transparent
-    Row(Modifier.background(sfondo, RoundedCornerShape(8.dp)).padding(vertical = 5.dp)) {
+    Row(Modifier.background(sfondo, angoli(8.dp)).padding(vertical = 5.dp)) {
         valori.forEachIndexed { i, v ->
             Text(
                 v,

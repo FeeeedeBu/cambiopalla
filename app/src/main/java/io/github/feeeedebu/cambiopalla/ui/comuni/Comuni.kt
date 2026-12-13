@@ -2,7 +2,6 @@ package io.github.feeeedebu.cambiopalla.ui.comuni
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +26,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import io.github.feeeedebu.cambiopalla.CambioPallaApp
 import io.github.feeeedebu.cambiopalla.data.CambioPallaDatabase
 import io.github.feeeedebu.cambiopalla.data.Impostazioni
+import io.github.feeeedebu.cambiopalla.ui.theme.pillola
 
 /** Il database dell'app, da usare negli initializer dei ViewModel. */
 fun CreationExtras.database(): CambioPallaDatabase =
@@ -94,7 +94,7 @@ fun DialogoConfermaEliminazione(
 fun NumeroMaglia(numero: Int?, modifier: Modifier = Modifier, attenuato: Boolean = false) {
     Surface(
         modifier = modifier.size(44.dp),
-        shape = CircleShape,
+        shape = pillola(),
         color = if (attenuato) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
         contentColor = if (attenuato) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary,
     ) {

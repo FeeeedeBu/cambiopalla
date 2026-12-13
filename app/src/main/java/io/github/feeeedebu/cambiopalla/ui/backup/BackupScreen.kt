@@ -47,10 +47,11 @@ import io.github.feeeedebu.cambiopalla.data.nomeFileBackup
 import io.github.feeeedebu.cambiopalla.data.preparaRipristino
 import io.github.feeeedebu.cambiopalla.data.ripristina
 import io.github.feeeedebu.cambiopalla.ui.comuni.dataOraBreve
+import io.github.feeeedebu.cambiopalla.ui.theme.formaPulsante
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 private const val PREFERENZE = "backup"
 private const val ULTIMO = "ultimo"
@@ -145,10 +146,10 @@ fun BackupScreen(onIndietro: () -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 color = if (ultimo == 0L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             )
-            Button(onClick = { salva.launch(nomeFileBackup()) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Button(shape = formaPulsante(), onClick = { salva.launch(nomeFileBackup()) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Text("Salva backup su file")
             }
-            OutlinedButton(onClick = ::condividi, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            OutlinedButton(shape = formaPulsante(), onClick = ::condividi, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Text("Invia backup (Drive, email…)")
             }
             Text(
@@ -165,7 +166,7 @@ fun BackupScreen(onIndietro: () -> Unit) {
                             "di adesso nella memoria dell'app.",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    OutlinedButton(onClick = { apri.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(shape = formaPulsante(), onClick = { apri.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Scegli un file di backup")
                     }
                 }

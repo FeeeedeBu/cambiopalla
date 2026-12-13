@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +34,7 @@ import io.github.feeeedebu.cambiopalla.data.Fondamentale
 import io.github.feeeedebu.cambiopalla.data.NumeriTimeout
 import io.github.feeeedebu.cambiopalla.data.Rapporto
 import io.github.feeeedebu.cambiopalla.data.percento
+import io.github.feeeedebu.cambiopalla.ui.theme.angoli
 
 /** I numeri del pannello time-out: del set in corso e dell'intera partita. */
 data class NumeriLive(val set: NumeriTimeout, val partita: NumeriTimeout)
@@ -125,7 +125,7 @@ private fun Contenuto(n: NumeriTimeout, perId: Map<Long, ConvocatoInCampo>) {
         Surface(
             color = if (critica) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainer,
             contentColor = if (critica) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
-            shape = RoundedCornerShape(12.dp),
+            shape = angoli(12.dp),
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(r.rotazione, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 12.dp))
@@ -180,7 +180,7 @@ private fun Etichetta(testo: String) =
 
 @Composable
 private fun Riquadro(titolo: String, valore: String, dettaglio: String, colore: Color, modifier: Modifier) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp), modifier = modifier) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = angoli(16.dp), modifier = modifier) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(titolo, style = MaterialTheme.typography.labelMedium, color = colore)
             Text(valore, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)

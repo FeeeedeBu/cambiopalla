@@ -94,7 +94,7 @@ class StileGrafici(
         color = colore
         typeface = if (titolo) titoli else testo
         // Font variabili: il peso si sceglie con l'asse wght; se non si può, grassetto simulato.
-        if (!setFontVariationSettings("'wght' $peso") && peso >= 600) isFakeBoldText = true
+        if (!setFontVariationSettings("'wght' $peso") && peso >= 600 && typeface?.isBold != true) isFakeBoldText = true
     }
 
     fun tono(t: Tono) = colori.toni.getValue(t)

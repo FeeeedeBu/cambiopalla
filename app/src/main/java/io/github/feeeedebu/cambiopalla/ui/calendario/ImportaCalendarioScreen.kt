@@ -70,15 +70,16 @@ import io.github.feeeedebu.cambiopalla.ui.comuni.comeDataOra
 import io.github.feeeedebu.cambiopalla.ui.comuni.comeMillis
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
 import io.github.feeeedebu.cambiopalla.ui.comuni.impostazioni
+import io.github.feeeedebu.cambiopalla.ui.theme.formaPulsante
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 class ImportaCalendarioViewModel(
     private val db: CambioPallaDatabase,
@@ -232,7 +233,7 @@ fun ImportaCalendarioScreen(
                     textAlign = TextAlign.Center,
                 )
                 vm.errore?.let { Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center) }
-                Button(onClick = { scegliFile.launch(arrayOf("*/*")) }) { Text("Scegli il file") }
+                Button(shape = formaPulsante(), onClick = { scegliFile.launch(arrayOf("*/*")) }) { Text("Scegli il file") }
             }
             else -> {
                 val partite = interpretazione.partite
@@ -249,7 +250,7 @@ fun ImportaCalendarioScreen(
                                 val comp = competizioni.orEmpty()
                                 if (comp.isEmpty()) {
                                     Text("Prima crea la competizione (per esempio il campionato) con le sue fasi.")
-                                    OutlinedButton(onClick = onNuovaCompetizione) { Text("Nuova competizione") }
+                                    OutlinedButton(shape = formaPulsante(), onClick = onNuovaCompetizione) { Text("Nuova competizione") }
                                 } else {
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         comp.forEach { c ->
@@ -278,6 +279,7 @@ fun ImportaCalendarioScreen(
                         items(partite, key = { it.riga }) { p -> RigaImport(p, vm.selezionata(p), vm.giaInCalendario(p)) { vm.scegli(p, it) } }
                     }
                     Button(
+                        shape = formaPulsante(),
                         onClick = { vm.importa(partite) },
                         enabled = selezionate > 0 && vm.faseId != null,
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -325,7 +327,7 @@ private fun RigaImport(p: PartitaImportata, selezionata: Boolean, doppia: Boolea
 private fun Menu(attuale: String, voci: List<String>, onScelta: (String) -> Unit) {
     var aperto by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton(onClick = { aperto = true }) { Text(attuale) }
+        OutlinedButton(shape = formaPulsante(), onClick = { aperto = true }) { Text(attuale) }
         DropdownMenu(expanded = aperto, onDismissRequest = { aperto = false }) {
             voci.forEach { v -> DropdownMenuItem(text = { Text(v) }, onClick = { aperto = false; onScelta(v) }) }
         }

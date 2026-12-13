@@ -33,6 +33,13 @@ fun Competizione.puntiDelSet(numero: Int): Int = when (formato) {
     Formato.SET_FISSI -> puntiSet
 }
 
+/** Set che servono per vincere la partita; con i set fissi si giocano tutti. */
+fun Competizione.setPerVincere(): Int = when (formato) {
+    Formato.MEGLIO_DI_5 -> 3
+    Formato.MEGLIO_DI_3 -> 2
+    Formato.SET_FISSI -> setFissi
+}
+
 fun Competizione.partitaFinita(vintiNoi: Int, vintiLoro: Int): Boolean = when (formato) {
     Formato.MEGLIO_DI_5 -> maxOf(vintiNoi, vintiLoro) >= 3
     Formato.MEGLIO_DI_3 -> maxOf(vintiNoi, vintiLoro) >= 2
@@ -50,6 +57,9 @@ fun List<Long>.ruota(): List<Long> = drop(1) + first()
 
 /** Cambi consentiti in ogni set dal regolamento (quelli eccezionali, per infortunio, non contano). */
 const val CAMBI_PER_SET = 6
+
+/** Time-out che ogni squadra può chiamare in un set. */
+const val TIMEOUT_PER_SET = 2
 
 sealed interface Irregolarita {
     data object CambiFiniti : Irregolarita

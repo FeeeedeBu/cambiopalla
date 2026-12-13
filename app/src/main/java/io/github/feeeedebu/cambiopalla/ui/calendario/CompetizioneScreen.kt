@@ -48,6 +48,7 @@ import io.github.feeeedebu.cambiopalla.data.Formato
 import io.github.feeeedebu.cambiopalla.data.TipoCompetizione
 import io.github.feeeedebu.cambiopalla.ui.comuni.DialogoConfermaEliminazione
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
+import io.github.feeeedebu.cambiopalla.ui.theme.formaPulsante
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -77,7 +78,7 @@ fun CompetizioneScreen(
                             Icon(Icons.Filled.Delete, contentDescription = "Elimina competizione")
                         }
                     }
-                    Button(onClick = { vm.salva(onFatto) }, enabled = m.valido, modifier = Modifier.padding(end = 8.dp)) {
+                    Button(shape = formaPulsante(), onClick = { vm.salva(onFatto) }, enabled = m.valido, modifier = Modifier.padding(end = 8.dp)) {
                         Text("Salva")
                     }
                 },

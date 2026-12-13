@@ -51,6 +51,7 @@ import io.github.feeeedebu.cambiopalla.data.TipoCompetizione
 import io.github.feeeedebu.cambiopalla.data.VocePartita
 import io.github.feeeedebu.cambiopalla.ui.comuni.dataOraBreve
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
+import io.github.feeeedebu.cambiopalla.ui.theme.formaPulsante
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -216,7 +217,7 @@ private fun Messaggio(
         Text(titolo, style = MaterialTheme.typography.titleLarge)
         Text(testo, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (pulsante != null) {
-            Button(onClick = onPulsante, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(pulsante) }
+            Button(shape = formaPulsante(), onClick = onPulsante, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(pulsante) }
         }
     }
 }

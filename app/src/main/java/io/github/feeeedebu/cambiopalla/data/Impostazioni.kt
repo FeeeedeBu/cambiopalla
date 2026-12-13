@@ -20,6 +20,16 @@ class Impostazioni(context: Context) {
         _postiDiGioco.value = attivo
     }
 
+    private val _tema = MutableStateFlow(Tema.daNome(prefs.getString(TEMA, null)))
+
+    /** La grafica dell'app. */
+    val tema: StateFlow<Tema> = _tema.asStateFlow()
+
+    fun impostaTema(tema: Tema) {
+        prefs.edit { putString(TEMA, tema.name) }
+        _tema.value = tema
+    }
+
     /** Il nome della nostra squadra nei calendari importati, per riconoscerla la volta dopo. */
     var nomeSquadra: String
         get() = prefs.getString(NOME_SQUADRA, "").orEmpty()
@@ -27,6 +37,7 @@ class Impostazioni(context: Context) {
 
     private companion object {
         const val POSTI_DI_GIOCO = "posti_di_gioco"
+        const val TEMA = "tema"
         const val NOME_SQUADRA = "nome_squadra"
     }
 }

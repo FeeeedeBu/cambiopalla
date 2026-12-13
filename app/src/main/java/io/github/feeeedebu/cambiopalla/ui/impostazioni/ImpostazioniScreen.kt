@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -17,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -26,13 +28,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.feeeedebu.cambiopalla.data.Ruolo
+import io.github.feeeedebu.cambiopalla.data.Tema
 import io.github.feeeedebu.cambiopalla.data.postiDiGioco
 import io.github.feeeedebu.cambiopalla.ui.comuni.impostazioni
+import io.github.feeeedebu.cambiopalla.ui.theme.angoli
 
 // Un 5-1 in P1 per l'esempio: palleggiatore in zona 1, banda 2, centrale 3, opposto 4, banda 5, centrale 6.
 private val ESEMPIO = listOf(1L, 2L, 3L, 4L, 5L, 6L)
@@ -61,6 +66,27 @@ fun ImpostazioniScreen(onIndietro: () -> Unit) {
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
+            Text(
+                "Grafica",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+            )
+            val attuale by impostazioni.tema.collectAsStateWithLifecycle()
+            Column(Modifier.selectableGroup()) {
+                Tema.entries.forEach { tema ->
+                    ListItem(
+                        modifier = Modifier.selectable(
+                            selected = tema == attuale,
+                            role = Role.RadioButton,
+                            onClick = { impostazioni.impostaTema(tema) },
+                        ),
+                        leadingContent = { AnteprimaTema(tema) },
+                        supportingContent = { Text(tema.descrizione) },
+                        trailingContent = { RadioButton(selected = tema == attuale, onClick = null) },
+                    ) { Text(tema.etichetta) }
+                }
+            }
             Text(
                 "Scouting live",
                 style = MaterialTheme.typography.titleSmall,
@@ -103,7 +129,7 @@ private fun Esempio(posti: Boolean) {
                         riga.forEach { i ->
                             val ruolo = RUOLI_ESEMPIO.getValue(campo[i])
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
+                                shape = angoli(10.dp),
                                 color = if (ruolo == Ruolo.PALLEGGIATORE) MaterialTheme.colorScheme.tertiary
                                 else MaterialTheme.colorScheme.primaryContainer,
                                 modifier = Modifier.weight(1f).height(48.dp),

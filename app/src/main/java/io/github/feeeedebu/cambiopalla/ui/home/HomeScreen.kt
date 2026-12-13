@@ -36,17 +36,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import io.github.feeeedebu.cambiopalla.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.feeeedebu.cambiopalla.R
+import io.github.feeeedebu.cambiopalla.data.Tema
 import io.github.feeeedebu.cambiopalla.data.nomeStagioneSuggerito
 import io.github.feeeedebu.cambiopalla.ui.comuni.DialogoNomeStagione
-import io.github.feeeedebu.cambiopalla.data.StatoPartita
 import io.github.feeeedebu.cambiopalla.ui.comuni.dataOraBreve
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
+import io.github.feeeedebu.cambiopalla.ui.theme.LocalTema
+import io.github.feeeedebu.cambiopalla.ui.theme.formaPulsante
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,7 +67,12 @@ fun HomeScreen(
         topBar = {
             TopAppBar(
                 navigationIcon = {
-                    Image(painterResource(R.drawable.logo), contentDescription = null, modifier = Modifier.padding(start = 12.dp, end = 4.dp).size(36.dp))
+                    val logo = when (LocalTema.current) {
+                        Tema.GIOVANILE -> R.drawable.logo
+                        Tema.CAMPO -> R.drawable.pallone_campo
+                        Tema.REFERTO -> R.drawable.pallone_referto
+                    }
+                    Image(painterResource(logo), contentDescription = null, modifier = Modifier.padding(start = 12.dp, end = 4.dp).size(36.dp))
                 },
                 title = { Text("Cambio Palla") },
                 actions = {
@@ -80,7 +87,20 @@ fun HomeScreen(
                 CircularProgressIndicator()
             }
             HomeStato.NessunaStagione -> PrimaStagione(padding, onCrea = vm::creaStagione)
-            is HomeStato.ConStagione -> Riepilogo(s, padding, onApriStagioni, onApriRosa, onApriCalendario, onApriStatistiche, onScouting)
+            is HomeStato.ConStagione -> {
+                val azioni = AzioniHome(
+                    stagioni = onApriStagioni,
+                    rosa = { onApriRosa(s.stagione.id) },
+                    calendario = { onApriCalendario(s.stagione.id) },
+                    statistiche = { onApriStatistiche(s.stagione.id) },
+                    scouting = { s.prossima?.let { onScouting(s.stagione.id, it.partita.id) } },
+                )
+                when (LocalTema.current) {
+                    Tema.GIOVANILE -> Riepilogo(s, padding, azioni)
+                    Tema.CAMPO -> RiepilogoCampo(s, padding, azioni)
+                    Tema.REFERTO -> RiepilogoReferto(s, padding, azioni)
+                }
+            }
         }
     }
 }
@@ -99,7 +119,7 @@ private fun PrimaStagione(padding: PaddingValues, onCrea: (String) -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
-        Button(onClick = { dialogo = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+        Button(shape = formaPulsante(), onClick = { dialogo = true }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
             Text("Crea la stagione")
         }
     }
@@ -114,16 +134,34 @@ private fun PrimaStagione(padding: PaddingValues, onCrea: (String) -> Unit) {
     }
 }
 
+// I testi delle voci, uguali in tutti i temi.
+
+internal fun dettaglioRosa(s: HomeStato.ConStagione): String = when {
+    s.giocatori == 0 -> "Tocca per inserire i giocatori"
+    else -> buildList {
+        add(if (s.liberi == 1) "1 libero" else "${s.liberi} liberi")
+        if (s.infortunati > 0) add("${s.infortunati} in infortunio")
+    }.joinToString(" · ")
+}
+
+internal fun etichettaCalendario(s: HomeStato.ConStagione): String = if (s.prossima != null) "Prossima partita" else "Calendario"
+
+internal fun titoloCalendario(s: HomeStato.ConStagione): String = when {
+    s.prossima != null -> s.prossima.avversario
+    s.partite == 0 -> "Nessuna partita"
+    else -> "Tutte giocate"
+}
+
+internal fun dettaglioCalendario(s: HomeStato.ConStagione): String = when {
+    s.prossima != null -> s.prossima.partita.inizio.dataOraBreve() +
+        (if (s.prossima.partita.inCasa) " · in casa" else " · in trasferta") +
+        (if (s.prossima.convocati > 0) "\n${s.prossima.convocati} convocati" else "\nConvocati da preparare")
+    s.partite == 0 -> "Tocca per inserire competizioni e partite"
+    else -> "Tocca per vedere il calendario"
+}
+
 @Composable
-private fun Riepilogo(
-    s: HomeStato.ConStagione,
-    padding: PaddingValues,
-    onApriStagioni: () -> Unit,
-    onApriRosa: (Long) -> Unit,
-    onApriCalendario: (Long) -> Unit,
-    onApriStatistiche: (Long) -> Unit,
-    onScouting: (Long, Long) -> Unit,
-) {
+private fun Riepilogo(s: HomeStato.ConStagione, padding: PaddingValues, azioni: AzioniHome) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -136,51 +174,28 @@ private fun Riepilogo(
             etichetta = "Stagione",
             titolo = s.stagione.nome,
             dettaglio = "Tocca per cambiare o crearne una nuova",
-            onClick = onApriStagioni,
+            onClick = azioni.stagioni,
         )
         Scheda(
             etichetta = "Rosa",
             titolo = if (s.giocatori == 0) "Nessun giocatore" else "${s.giocatori} giocatori",
-            dettaglio = when {
-                s.giocatori == 0 -> "Tocca per inserire i giocatori"
-                else -> buildList {
-                    add(if (s.liberi == 1) "1 libero" else "${s.liberi} liberi")
-                    if (s.infortunati > 0) add("${s.infortunati} in infortunio")
-                }.joinToString(" · ")
-            },
-            onClick = { onApriRosa(s.stagione.id) },
+            dettaglio = dettaglioRosa(s),
+            onClick = azioni.rosa,
         )
-        val prossima = s.prossima
         Scheda(
-            etichetta = if (prossima != null) "Prossima partita" else "Calendario",
-            titolo = when {
-                prossima != null -> prossima.avversario
-                s.partite == 0 -> "Nessuna partita"
-                else -> "Tutte giocate"
-            },
-            dettaglio = when {
-                prossima != null -> prossima.partita.inizio.dataOraBreve() +
-                    (if (prossima.partita.inCasa) " · in casa" else " · in trasferta") +
-                    (if (prossima.convocati > 0) "\n${prossima.convocati} convocati" else "\nConvocati da preparare")
-                s.partite == 0 -> "Tocca per inserire competizioni e partite"
-                else -> "Tocca per vedere il calendario"
-            },
-            onClick = { onApriCalendario(s.stagione.id) },
+            etichetta = etichettaCalendario(s),
+            titolo = titoloCalendario(s),
+            dettaglio = dettaglioCalendario(s),
+            onClick = azioni.calendario,
         )
         Scheda(
             etichetta = "Statistiche",
             titolo = "La stagione in numeri",
             dettaglio = "Partita dopo partita, giocatori, precedenti e confronto tra due partite",
-            onClick = { onApriStatistiche(s.stagione.id) },
+            onClick = azioni.statistiche,
         )
         Spacer(Modifier.height(8.dp))
-        Button(
-            onClick = { prossima?.let { onScouting(s.stagione.id, it.partita.id) } },
-            enabled = prossima != null,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-        ) {
-            Text(if (prossima?.partita?.stato == StatoPartita.IN_CORSO) "Riprendi scouting" else "Inizia scouting")
-        }
+        PulsanteScouting(s, azioni.scouting)
     }
 }
 

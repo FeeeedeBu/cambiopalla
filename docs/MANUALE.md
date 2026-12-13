@@ -261,6 +261,14 @@ Il file contiene i dati dei giocatori, spesso minorenni: tienilo per te o condiv
 
 <img src="img/impostazioni.png" width="260" alt="Impostazioni">
 
+**Grafica**: l'aspetto di tutta l'app. Si cambia con un tocco, senza perdere niente, e segue il tema chiaro o scuro del telefono.
+
+- **Giovanile**: viola e giallo, forme morbide. È quella di partenza, e quella delle immagini di questo manuale.
+- **Campo**: nello scouting live i giocatori stanno su un campo visto dall'alto, con la rete in cima e il pallone accanto a chi batte; il libero ha il cerchio scuro.
+- **Referto**: carta e inchiostro, noi in blu e loro in rosso, con le zone in numeri romani. Sugli schermi alti ci sono anche i punti da sbarrare.
+
+In Campo e Referto i set vinti e i time-out sono lucine sul tabellone, accanto o sotto al punteggio: piene quelle fatte, vuote quelle che restano. I PDF e le immagini da condividere sono uguali con ogni grafica.
+
 **Giocatori nei posti di gioco**: di solito nel campo dello scouting live i giocatori stanno nelle zone della rotazione, come sul referto. Accendendo l'opzione ogni giocatore sta invece nel posto del suo ruolo (schiacciatore in 4, centrale in 3, opposto o palleggiatore in 2; dietro palleggiatore o opposto in 1, schiacciatore in 6, centrale o libero in 5; in P1 in ricezione lo schiacciatore resta in posto 2). Gli schemi sotto mostrano la P1 al servizio e in ricezione.
 
 ## 12. I simboli di valutazione
