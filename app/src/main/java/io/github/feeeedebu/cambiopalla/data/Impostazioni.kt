@@ -30,6 +30,16 @@ class Impostazioni(context: Context) {
         _tema.value = tema
     }
 
+    private val _vibrazione = MutableStateFlow(prefs.getBoolean(VIBRAZIONE, true))
+
+    /** Nello scouting live il telefono vibra quando un'azione è stata salvata. */
+    val vibrazione: StateFlow<Boolean> = _vibrazione.asStateFlow()
+
+    fun impostaVibrazione(attiva: Boolean) {
+        prefs.edit { putBoolean(VIBRAZIONE, attiva) }
+        _vibrazione.value = attiva
+    }
+
     /** Il nome della nostra squadra nei calendari importati, per riconoscerla la volta dopo. */
     var nomeSquadra: String
         get() = prefs.getString(NOME_SQUADRA, "").orEmpty()
@@ -38,6 +48,7 @@ class Impostazioni(context: Context) {
     private companion object {
         const val POSTI_DI_GIOCO = "posti_di_gioco"
         const val TEMA = "tema"
+        const val VIBRAZIONE = "vibrazione"
         const val NOME_SQUADRA = "nome_squadra"
     }
 }

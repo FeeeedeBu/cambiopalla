@@ -17,6 +17,7 @@ import io.github.feeeedebu.cambiopalla.data.StatoPartita
 import io.github.feeeedebu.cambiopalla.data.StatoSet
 import io.github.feeeedebu.cambiopalla.data.TipoEvento
 import io.github.feeeedebu.cambiopalla.data.Valutazione
+import io.github.feeeedebu.cambiopalla.data.Vibrazione
 import io.github.feeeedebu.cambiopalla.data.analizzaPartita
 import io.github.feeeedebu.cambiopalla.data.battiamoNoiProposto
 import io.github.feeeedebu.cambiopalla.data.calcolaSet
@@ -25,6 +26,7 @@ import io.github.feeeedebu.cambiopalla.data.palleggioLoroIniziale
 import io.github.feeeedebu.cambiopalla.data.partitaFinita
 import io.github.feeeedebu.cambiopalla.data.puntiDelSet
 import io.github.feeeedebu.cambiopalla.data.setPerVincere
+import io.github.feeeedebu.cambiopalla.data.vibrazione
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -68,7 +70,12 @@ data class CausaInAttesa(val evento: Evento, val opzioni: List<CausaPunto>)
 fun List<SetPartita>.risultato(): Pair<Int, Int> =
     filter { it.concluso }.let { chiusi -> chiusi.count { it.puntiNoi > it.puntiLoro } to chiusi.count { it.puntiNoi < it.puntiLoro } }
 
-class ScoutingViewModel(private val db: CambioPallaDatabase, private val partitaId: Long) : ViewModel() {
+/** [vibra] si chiama sempre a salvataggio finito: chi sente la vibrazione sa che il dato c'è. */
+class ScoutingViewModel(
+    private val db: CambioPallaDatabase,
+    private val partitaId: Long,
+    private val vibra: (Vibrazione) -> Unit,
+) : ViewModel() {
 
     private val scouting = db.scouting()
 
@@ -194,7 +201,10 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
     private fun registra(set: SetPartita, e: Evento) {
         azzeraScelte()
         causaInAttesa = null
-        viewModelScope.launch { scouting.inserisciEvento(e.copy(setId = set.id)) }
+        viewModelScope.launch {
+            scouting.inserisciEvento(e.copy(setId = set.id))
+            vibra(e.vibrazione())
+        }
     }
 
     fun azione(set: SetPartita, giocatoreId: Long, f: Fondamentale, v: Valutazione) =
@@ -211,6 +221,7 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
         causaInAttesa = null
         viewModelScope.launch {
             val id = scouting.inserisciEvento(e)
+            vibra(e.vibrazione())
             causaInAttesa = CausaInAttesa(e.copy(id = id), CausaPunto.possibili(squadra, prima.battiamoNoi, prima.scambio.isEmpty()))
         }
     }
@@ -218,7 +229,10 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
     fun impostaCausa(causa: CausaPunto) {
         val attesa = causaInAttesa ?: return
         causaInAttesa = null
-        viewModelScope.launch { scouting.aggiornaEvento(attesa.evento.copy(causa = causa)) }
+        viewModelScope.launch {
+            scouting.aggiornaEvento(attesa.evento.copy(causa = causa))
+            vibra(Vibrazione.REGISTRATO)
+        }
     }
 
     fun lasciaCausa() {
@@ -230,6 +244,7 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
         viewModelScope.launch {
             val attuale = scouting.setPartita(set.id).first() ?: return@launch
             scouting.aggiornaSet(attuale.copy(palleggioLoro = adesso?.let { palleggioLoroIniziale(it, rotazioniLoro) }))
+            vibra(Vibrazione.REGISTRATO)
         }
     }
 
@@ -246,7 +261,12 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
     fun annulla(set: SetPartita) {
         azzeraScelte()
         causaInAttesa = null
-        viewModelScope.launch { scouting.ultimoEvento(set.id)?.let { scouting.eliminaEvento(it) } }
+        viewModelScope.launch {
+            scouting.ultimoEvento(set.id)?.let {
+                scouting.eliminaEvento(it)
+                vibra(Vibrazione.ANNULLATO)
+            }
+        }
     }
 
     /** I numeri del pannello time-out; null finché non sono stati calcolati. */
@@ -278,6 +298,7 @@ class ScoutingViewModel(private val db: CambioPallaDatabase, private val partita
             scouting.aggiornaSet(chiuso)
             val (vinti, persi) = live.setGiocati.map { if (it.id == chiuso.id) chiuso else it }.risultato()
             if (competizioneCaricata?.partitaFinita(vinti, persi) == true) scouting.impostaStato(partitaId, StatoPartita.CONCLUSA)
+            vibra(Vibrazione.REGISTRATO)
         }
     }
 }

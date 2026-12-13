@@ -26,11 +26,20 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import io.github.feeeedebu.cambiopalla.CambioPallaApp
 import io.github.feeeedebu.cambiopalla.data.CambioPallaDatabase
 import io.github.feeeedebu.cambiopalla.data.Impostazioni
+import io.github.feeeedebu.cambiopalla.data.Vibratore
 import io.github.feeeedebu.cambiopalla.ui.theme.pillola
 
 /** Il database dell'app, da usare negli initializer dei ViewModel. */
 fun CreationExtras.database(): CambioPallaDatabase =
     (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as CambioPallaApp).database
+
+/** La vibrazione, da usare negli initializer dei ViewModel. */
+fun CreationExtras.vibratore(): Vibratore =
+    (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as CambioPallaApp).vibratore
+
+/** La vibrazione, per le schermate. */
+@Composable
+fun vibratore(): Vibratore = (LocalContext.current.applicationContext as CambioPallaApp).vibratore
 
 /** Le preferenze dell'app, lette dalle schermate. */
 @Composable

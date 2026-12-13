@@ -2,6 +2,7 @@ package io.github.feeeedebu.cambiopalla.ui.impostazioni
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -12,6 +13,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,8 +37,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.feeeedebu.cambiopalla.data.Ruolo
 import io.github.feeeedebu.cambiopalla.data.Tema
+import io.github.feeeedebu.cambiopalla.data.Vibrazione
 import io.github.feeeedebu.cambiopalla.data.postiDiGioco
 import io.github.feeeedebu.cambiopalla.ui.comuni.impostazioni
+import io.github.feeeedebu.cambiopalla.ui.comuni.vibratore
 import io.github.feeeedebu.cambiopalla.ui.theme.angoli
 
 // Un 5-1 in P1 per l'esempio: palleggiatore in zona 1, banda 2, centrale 3, opposto 4, banda 5, centrale 6.
@@ -93,6 +97,7 @@ fun ImpostazioniScreen(onIndietro: () -> Unit) {
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 16.dp, top = 8.dp),
             )
+            SceltaVibrazione()
             ListItem(
                 headlineContent = { Text("Giocatori nei posti di gioco") },
                 supportingContent = {
@@ -110,6 +115,44 @@ fun ImpostazioniScreen(onIndietro: () -> Unit) {
                 modifier = Modifier.padding(end = 4.dp),
             )
             Esempio(posti)
+        }
+    }
+}
+
+/** L'interruttore della vibrazione e i quattro ritmi da provare, per impararli prima della partita. */
+@Composable
+private fun SceltaVibrazione() {
+    val impostazioni = impostazioni()
+    val vibratore = vibratore()
+    val accesa by impostazioni.vibrazione.collectAsStateWithLifecycle()
+    val attiva = accesa && vibratore.presente
+    ListItem(
+        supportingContent = {
+            Text(
+                when {
+                    !vibratore.presente -> "Questo dispositivo non può vibrare."
+                    accesa -> "Il telefono vibra quando un'azione è stata salvata. Tocca un nome per sentire il suo ritmo."
+                    else -> "Il telefono non vibra."
+                },
+            )
+        },
+        trailingContent = {
+            Switch(
+                checked = attiva,
+                enabled = vibratore.presente,
+                onCheckedChange = {
+                    impostazioni.impostaVibrazione(it)
+                    vibratore.vibra(Vibrazione.REGISTRATO)
+                },
+            )
+        },
+        modifier = Modifier.padding(end = 4.dp),
+    ) { Text("Vibrazione") }
+    if (attiva) {
+        FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Vibrazione.entries.forEach { v ->
+                AssistChip(onClick = { vibratore.vibra(v) }, label = { Text(v.etichetta) })
+            }
         }
     }
 }

@@ -146,6 +146,19 @@ Per tutto il resto lo scambio continua: registri il tocco successivo, oppure chi
 
 I significati di tutti i simboli sono nel [capitolo 12](#12-i-simboli-di-valutazione).
 
+### La vibrazione
+
+Quando un'azione è stata salvata il telefono vibra, così sai che il tocco ha avuto effetto senza guardare lo schermo:
+
+| Che cosa è successo | Vibrazione |
+| --- | --- |
+| Azione con lo scambio che continua, cambio, time-out, libero | un colpo breve |
+| Punto nostro | due colpi |
+| Punto loro | un colpo lungo |
+| **Annulla** | tre colpi rapidi |
+
+Il punto vibra allo stesso modo se lo segni con **Punto noi** e **Punto loro** o se arriva da una valutazione, per esempio un ace. Scegliere un giocatore o un fondamentale non fa vibrare: non è ancora registrato niente. Nelle [impostazioni](#11-impostazioni) puoi provare i ritmi e spegnere la vibrazione.
+
 ### Come è nato il punto
 
 <img src="img/causa.png" width="260" alt="Come è nato il punto">
@@ -268,6 +281,8 @@ Il file contiene i dati dei giocatori, spesso minorenni: tienilo per te o condiv
 - **Referto**: carta e inchiostro, noi in blu e loro in rosso, con le zone in numeri romani. Sugli schermi alti ci sono anche i punti da sbarrare.
 
 In Campo e Referto i set vinti e i time-out sono lucine sul tabellone, accanto o sotto al punteggio: piene quelle fatte, vuote quelle che restano. I PDF e le immagini da condividere sono uguali con ogni grafica.
+
+**Vibrazione**: nello scouting live il telefono vibra quando un'azione è stata salvata. È accesa di partenza; i pulsanti sotto fanno sentire i quattro ritmi, spiegati nel [capitolo 6](#la-vibrazione). Con il risparmio energetico, o se la vibrazione è spenta nelle impostazioni di Android, il telefono può non vibrare. Quasi tutti i tablet non possono farlo.
 
 **Giocatori nei posti di gioco**: di solito nel campo dello scouting live i giocatori stanno nelle zone della rotazione, come sul referto. Accendendo l'opzione ogni giocatore sta invece nel posto del suo ruolo (schiacciatore in 4, centrale in 3, opposto o palleggiatore in 2; dietro palleggiatore o opposto in 1, schiacciatore in 6, centrale o libero in 5; in P1 in ricezione lo schiacciatore resta in posto 2). Gli schemi sotto mostrano la P1 al servizio e in ricezione.
 

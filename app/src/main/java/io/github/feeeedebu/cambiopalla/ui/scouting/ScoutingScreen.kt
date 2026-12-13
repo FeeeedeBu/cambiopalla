@@ -51,6 +51,7 @@ import io.github.feeeedebu.cambiopalla.data.SetPartita
 import io.github.feeeedebu.cambiopalla.data.Tema
 import io.github.feeeedebu.cambiopalla.ui.comuni.NumeroMaglia
 import io.github.feeeedebu.cambiopalla.ui.comuni.database
+import io.github.feeeedebu.cambiopalla.ui.comuni.vibratore
 import io.github.feeeedebu.cambiopalla.ui.theme.LocalTema
 import io.github.feeeedebu.cambiopalla.ui.theme.angoli
 import io.github.feeeedebu.cambiopalla.ui.theme.formaPulsante
@@ -70,7 +71,7 @@ fun ScoutingScreen(
     onApriConvocati: () -> Unit,
     onApriReport: () -> Unit,
     onApriAzioni: (setId: Long) -> Unit,
-    vm: ScoutingViewModel = viewModel(key = "scouting-$partitaId") { ScoutingViewModel(database(), partitaId) },
+    vm: ScoutingViewModel = viewModel(key = "scouting-$partitaId") { ScoutingViewModel(database(), partitaId, vibratore()::vibra) },
 ) {
     val fase by vm.fase.collectAsStateWithLifecycle()
     val convocati by vm.convocati.collectAsStateWithLifecycle()
